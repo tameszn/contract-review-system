@@ -2,7 +2,7 @@ name: Keep Streamlit Demo Awake
 
 on:
   schedule:
-    # Every 8 hours (00:00, 08:00, 16:00 UTC) — gentle enough to avoid rate/quota issues
+    # Every 8 hours (00:00, 08:00, 16:00 UTC)
     - cron: "0 */8 * * *"
   workflow_dispatch:
 
@@ -11,41 +11,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ping-demo:
+  wake-streamlit:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
-      - name: Gentle HTTP wake check
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright (Chromium)
         run: |
-          set -euo pipefail
-          URL="https://ask-contract-iq.streamlit.app/"
-          BODY_FILE="$(mktemp)"
+          pip install playwright
+          playwright install chromium
 
-          # Single-shot request with short retry on transient 5xx/network hiccups
-          for attempt in 1 2; do
-            CODE=$(curl -sS -L \
-              --connect-timeout 10 \
-              --max-time 30 \
-              -A "ContractIQ-Demo-KeepAlive/1.0 (+https://github.com)" \
-              -o "$BODY_FILE" \
-              -w "%{http_code}" \
-              "$URL" || true)
+      - name: Check and wake app if sleeping
+        run: |
+          python - << 'EOF'
+          from playwright.sync_api import sync_playwright
 
-            echo "Attempt ${attempt}: HTTP ${CODE}"
-            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then
-              break
-            fi
+          URL = "https://ask-contract-iq.streamlit.app/"
 
-            if [ "$attempt" -eq 1 ]; then
-              sleep 15
-            else
-              echo "Endpoint returned HTTP ${CODE}"
-              exit 1
-            fi
-          done
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              page.goto(URL, wait_until="networkidle", timeout=60000)
 
-          if grep -qiE "zZZ|gone to sleep|wake it back up" "$BODY_FILE"; then
-            echo "App appears to be in sleep/hibernation screen."
-          else
-            echo "App responded normally."
-          fi
+              wake_button = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake_button.count() > 0 and wake_button.first.is_visible():
+                  print("App is sleeping. Clicking wake button...")
+                  wake_button.first.click()
+                  page.wait_for_timeout(15000)
+                  print("Wake button clicked successfully.")
+              else:
+                  print("App is already awake.")
+
+              browser.close()
+          EOF
