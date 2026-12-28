@@ -1,0 +1,51 @@
+name: Keep Streamlit Demo Awake
+
+on:
+  schedule:
+    # Every 8 hours (00:00, 08:00, 16:00 UTC) — gentle enough to avoid rate/quota issues
+    - cron: "0 */8 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keep-streamlit-awake
+  cancel-in-progress: true
+
+jobs:
+  ping-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Gentle HTTP wake check
+        run: |
+          set -euo pipefail
+          URL="https://ask-contract-iq.streamlit.app/"
+          BODY_FILE="$(mktemp)"
+
+          # Single-shot request with short retry on transient 5xx/network hiccups
+          for attempt in 1 2; do
+            CODE=$(curl -sS -L \
+              --connect-timeout 10 \
+              --max-time 30 \
+              -A "ContractIQ-Demo-KeepAlive/1.0 (+https://github.com)" \
+              -o "$BODY_FILE" \
+              -w "%{http_code}" \
+              "$URL" || true)
+
+            echo "Attempt ${attempt}: HTTP ${CODE}"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then
+              break
+            fi
+
+            if [ "$attempt" -eq 1 ]; then
+              sleep 15
+            else
+              echo "Endpoint returned HTTP ${CODE}"
+              exit 1
+            fi
+          done
+
+          if grep -qiE "zZZ|gone to sleep|wake it back up" "$BODY_FILE"; then
+            echo "App appears to be in sleep/hibernation screen."
+          else
+            echo "App responded normally."
+          fi
