@@ -1,11 +1,13 @@
 # PLAN.md — Implementation Status & Next Milestones
 ## Current tasks (one at a time)
+## Current tasks (one at a time)
 | ID | Task | Allowed files | Status |
 |----|------|---------------|--------|
-| T1 | Handle Groq rate limits: wait and retry, run agents one at a time | app/llm.py, app/assessment/graph.py, app/assessment/pipeline.py, tests/ | todo |
-| T2 | Set requires_review for critical or low-confidence (below 0.7) findings | app/assessment/consolidator.py, tests/ | todo |
-
-This plan reflects only what is currently implemented in the repository. Pending items are drawn from the README "Future Scope" and from gaps visible in the current code.
+| T1 | Run existing tests and report results. Change no app code. | PLAN.md | todo |
+| T2 | Q&A backend: question -> retrieve chunks -> answer with quote and page | app/chat.py, tests/ | todo |
+| T3 | Chat box in the UI for the uploaded contract | streamlit_app.py | todo |
+| T4 | UI polish: tabs for Overview, Risks, Chat | streamlit_app.py, app/theme.py, app/assessment/ui.py | todo |
+| T5 | Test chat and UI with a sample contract, list bugs | tests/, PLAN.md | todo |
 
 ## Completed
 
