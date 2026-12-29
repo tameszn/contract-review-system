@@ -3,7 +3,7 @@
 ## Current tasks (one at a time)
 | ID | Task | Allowed files | Status |
 |----|------|---------------|--------|
-| T1 | Run existing tests and report results. Change no app code. | PLAN.md | todo |
+| T1 | Run existing tests and report results. Change no app code. | PLAN.md | done |
 | T2 | Q&A backend: question -> retrieve chunks -> answer with quote and page | app/chat.py, tests/ | todo |
 | T3 | Chat box in the UI for the uploaded contract | streamlit_app.py | todo |
 | T4 | UI polish: tabs for Overview, Risks, Chat | streamlit_app.py, app/theme.py, app/assessment/ui.py | todo |
