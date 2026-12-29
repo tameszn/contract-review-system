@@ -14,6 +14,7 @@ from app.extraction import (
 )
 from app.assessment.graph import run_graph_assessment
 from app.assessment.ui import render_assessment
+from app.chat import answer_question
 
 
 # --------------------------------------
@@ -42,6 +43,31 @@ if "risk_assessment_result" not in st.session_state:
 
 if "risk_assessment_error" not in st.session_state:
     st.session_state.risk_assessment_error = None
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+
+def _render_chat_message(message: dict):
+    if message["role"] == "user":
+        st.write(message["content"])
+        return
+
+    status = message.get("status")
+    if status == "answered":
+        claims = message.get("claims", [])
+        for index, claim in enumerate(claims, start=1):
+            if index > 1:
+                st.divider()
+            st.write(claim["finding"])
+            st.caption(f"Quote — Page {claim['page_number']}")
+            st.text(claim["evidence_quote"])
+    elif status == "not_found":
+        st.info(message["content"])
+    elif status == "unverified":
+        st.warning(message["content"])
+    elif status == "error":
+        st.error(message["content"])
 
 
 # --------------------------------------
@@ -121,6 +147,7 @@ if uploaded_file is not None:
                 st.session_state.contract_id = contract_id
                 st.session_state.risk_assessment_result = None
                 st.session_state.risk_assessment_error = None
+                st.session_state.chat_history = []
 
             st.success("Contract successfully saved!")
 
@@ -320,3 +347,73 @@ if st.session_state.contract_id:
             result["assessment"],
             result.get("execution_metadata"),
         )
+
+    # --------------------------------------
+    # Contract Q&A Chat
+    # --------------------------------------
+
+    st.divider()
+    st.subheader("Ask About This Contract")
+
+    for message in st.session_state.chat_history:
+        with st.chat_message(message["role"]):
+            _render_chat_message(message)
+
+    raw_question = st.chat_input("Ask a question about this contract...")
+
+    if raw_question is not None:
+        question = raw_question.strip()
+
+        if question:
+            user_message = {"role": "user", "content": question}
+            st.session_state.chat_history.append(user_message)
+
+            with st.chat_message("user"):
+                _render_chat_message(user_message)
+
+            with st.chat_message("assistant"):
+                try:
+                    with st.spinner("Searching contract..."):
+                        answer = answer_question(
+                            st.session_state.contract_id,
+                            question,
+                        )
+
+                    if answer.status == "answered":
+                        assistant_message = {
+                            "role": "assistant",
+                            "status": "answered",
+                            "claims": [
+                                claim.model_dump()
+                                for claim in answer.claims
+                            ],
+                        }
+                    elif answer.status == "not_found":
+                        assistant_message = {
+                            "role": "assistant",
+                            "status": "not_found",
+                            "content": (
+                                "I could not find an answer to that question "
+                                "in the uploaded contract."
+                            ),
+                        }
+                    else:
+                        assistant_message = {
+                            "role": "assistant",
+                            "status": "unverified",
+                            "content": (
+                                "An answer was generated, but its quotes could "
+                                "not be verified against the contract text, so "
+                                "it was withheld."
+                            ),
+                        }
+
+                except Exception as exc:
+                    assistant_message = {
+                        "role": "assistant",
+                        "status": "error",
+                        "content": f"Could not answer your question: {exc}",
+                    }
+
+                _render_chat_message(assistant_message)
+                st.session_state.chat_history.append(assistant_message)
