@@ -4,10 +4,20 @@
 | ID | Task | Allowed files | Status |
 |----|------|---------------|--------|
 | T1 | Run existing tests and report results. Change no app code. | PLAN.md | done |
-| T2 | Q&A backend: question -> retrieve chunks -> answer with quote and page | app/chat.py, tests/ | todo |
-| T3 | Chat box in the UI for the uploaded contract | streamlit_app.py | todo |
-| T4 | Document-review dashboard UI (Overview, Risks, Chat) | streamlit_app.py, app/theme.py, app/assessment/ui.py | awaiting approval |
-| T5 | Test chat and UI with a sample contract, list bugs | tests/, PLAN.md | todo |
+| T2 | Q&A backend: question -> retrieve chunks -> answer with quote and page | app/chat.py, tests/ | done |
+| T3 | Chat box in the UI for the uploaded contract | streamlit_app.py | done |
+| T4 | Document-review dashboard UI (Overview, Risks, Chat) | streamlit_app.py, app/theme.py, app/assessment/ui.py | done |
+| T5 | Test chat and UI with a sample contract, list bugs | tests/, PLAN.md | skipped |
+
+### Current UI & Chatbot Snapshot (T1–T4 Implemented)
+- **Landing & flow (`streamlit_app.py`):** Hero + single PDF uploader only before upload; one primary `Analyze` button runs `Reading...` (extract, chunk, save, per-page metadata extraction) then `Assessing...` (LangGraph risk assessment). `Retry` reuses saved contract/extraction instead of reprocessing; contract/UI/chat state resets on new or removed upload.
+- **Dashboard gating (`streamlit_app.py`, `app/assessment/ui.py`):** Dashboard renders only after risk assessment completes. Pill tabs: `1 Overview`, `2 Risks`, `3 Chat`.
+- **Overview tab (`app/assessment/ui.py`):** Score stamp banner; 2×2 pastel KPI cards (`Risk Level` with `Partial` badge when an agent failed, `Total Findings`, `High + Critical`, `Low Confidence` `<0.7`); `Key Insights` executive summary; top 3 `Top Suggestions`; page selector + scrollable page preview highlighting active and other evidence quotes (escaped HTML, whitespace-tolerant match, `Not located` badge if unmatched); findings table with severity badges, category/page, confidence, and `View` button; selected-finding detail panel (evidence quote, rationale, recommendation, confidence, sources, optional financial impact/applicable requirement/review warning).
+- **Risks tab (`app/assessment/ui.py`):** Category score cards, agent coverage, full priority list, review items, execution details expander.
+- **Chatbot backend (`app/chat.py`):** `answer_question(contract_id, question)` retrieves up to 6 chunks at threshold `0.35`, asks Groq for structured `ClaimSet` claims (quote + page), filters claims against retrieved chunks, then verifies quotes against stored contract pages via `validate_analysis_evidence`; returns `ChatAnswer` with status `answered` / `not_found` / `unverified`. Prompt treats contract text as untrusted data and escapes closing `</contract_data` markers.
+- **Chat UI (`streamlit_app.py`):** Rendered only inside the `3 Chat` tab after assessment; keeps session `chat_history`; user messages plus assistant claims with quote/page caption, plus `not_found` info, `unverified` warning, and `error` fallback states; history clears on new contract.
+- **Theme (`app/theme.py`):** CSS-only polish (no JS): paper palette + grain, pill tab styling, fade/slide/stamp animations, pastel KPI cards and hover lift, severity badges, scrollable document preview with highlight classes, rounded primary/secondary buttons.
+- **T5 status:** Skipped — manual sample-contract UI/chat validation and bug list were not performed.
 
 ### T4 Spec & Plan — Document-Review Dashboard UI
 
