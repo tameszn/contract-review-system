@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ContractIQ mockup</title>
+<style>
+:root{--paper:#FAF9F6;--deep:#F1EEE7;--ink:#2B2722;--muted:#6B645A;--accent:#B4532A;--line:#E2DDD3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+.logo,.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700}
+nav{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:transparent;border-radius:8px}
+nav button{padding:6px 14px}nav button.on{background:var(--ink);color:var(--paper)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;padding:20px 24px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.card,.page,.item{border:1px solid var(--line);border-radius:12px;background:#fff}
+.card{padding:12px}.card small{color:var(--muted);display:block}.num{font-size:22px}
+.item{display:block;width:100%;text-align:left;padding:12px;margin-bottom:8px;background:#fff}
+.item.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:6px}
+.high{background:#F6DDD3;color:#8E3513}.medium{background:#F6EBCB;color:#76590A}
+.page{padding:28px;font-family:Georgia,serif;align-self:start}
+mark{background:transparent;color:inherit}mark.on{background:#F6DDD3;border-bottom:2px solid var(--accent)}
+.q{background:var(--deep);padding:10px 12px;border-radius:10px;margin-bottom:8px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><span class="logo">ContractIQ</span><span>sample_supply_agreement.pdf <small>(sample data)</small></span>
+<nav><button data-tab="overview">Overview</button><button data-tab="risks" class="on">Risks</button><button data-tab="chat">Chat</button></nav></header>
+<main>
+<section>
+  <div data-view="overview" hidden>
+    <div class="card"><small>Agreement type</small>Supply agreement</div><br>
+    <div class="card"><small>Parties</small>Acme Traders (buyer), Northline Supplies (supplier)</div>
+  </div>
+  <div data-view="risks">
+    <div class="cards">
+      <div class="card"><small>Risk level</small><span class="num">Medium</span></div>
+      <div class="card"><small>Findings</small><span class="num">2</span></div>
+      <div class="card"><small>Agents done</small><span class="num">4/4</span></div>
+    </div>
+    <button class="item on" data-q="a"><span class="tag high">HIGH</span>Renews automatically unless cancelled 90 days before expiry<br><small>Page 4, section 8.2</small></button>
+    <button class="item" data-q="b"><span class="tag medium">MEDIUM</span>Late payments carry 2% monthly interest<br><small>Page 4, section 9.1</small></button>
+  </div>
+  <div data-view="chat" hidden>
+    <div class="q"><b>You:</b> What is the notice period?</div>
+    <div class="card">90 days before expiry.<br><br><button class="item" data-q="a">Show evidence: page 4</button></div>
+  </div>
+</section>
+<article class="page">
+  <small>Page 4 of 12</small>
+  <h3>8.2 Renewal</h3>
+  <p>This Agreement shall continue for twelve months. <mark id="a" class="on">It renews automatically unless either party gives written notice ninety days before expiry.</mark></p>
+  <h3>9.1 Late Payment</h3>
+  <p><mark id="b">Overdue amounts shall carry interest at two percent per month.</mark> The buyer shall pay invoices within thirty days.</p>
+</article>
+</main>
+<script>
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
+});
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.item').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('mark').forEach(m=>m.classList.toggle('on',m.id===b.dataset.q));
+});
+</script>
+</body></html>

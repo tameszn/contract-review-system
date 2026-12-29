@@ -6,8 +6,99 @@
 | T1 | Run existing tests and report results. Change no app code. | PLAN.md | done |
 | T2 | Q&A backend: question -> retrieve chunks -> answer with quote and page | app/chat.py, tests/ | todo |
 | T3 | Chat box in the UI for the uploaded contract | streamlit_app.py | todo |
-| T4 | UI polish: tabs for Overview, Risks, Chat | streamlit_app.py, app/theme.py, app/assessment/ui.py | todo |
+| T4 | Document-review dashboard UI (Overview, Risks, Chat) | streamlit_app.py, app/theme.py, app/assessment/ui.py | awaiting approval |
 | T5 | Test chat and UI with a sample contract, list bugs | tests/, PLAN.md | todo |
+
+### T4 Spec & Plan — Document-Review Dashboard UI
+
+**Allowed files:** `streamlit_app.py`, `app/theme.py`, `app/assessment/ui.py` (no new dependencies, no backend changes, no edits to other files).
+
+#### Spec Checklist
+- **Flow**
+  - Before upload: landing screen (hero + uploader) only; no dashboard placeholders.
+  - One **"Analyze"** button runs processing, then risk assessment with states `"Reading..."` and `"Assessing..."`.
+  - Render the dashboard only after assessment completes (so **Chat** is only clickable after assessment).
+  - On failure, show the error and a **"Retry"** button without reprocessing the upload when the contract is already saved/extracted.
+  - Keep results in `st.session_state`; clear them when a new contract is uploaded/processed.
+- **Layout**
+  - Pill-style tabs: `1 Overview`, `2 Risks`, `3 Chat`.
+  - **Overview, left:** 2×2 pastel cards (`Risk Level`, `Total Findings`, `High + Critical`, `Low Confidence` `<0.7`), `Key Insights` (executive summary), `Top Suggestions` (top 3 priorities). No new LLM calls.
+  - **Overview, right:** scrollable page text preview with evidence quotes highlighted.
+  - **Overview, bottom:** findings table (severity badge, category, confidence, `"View"` button). `"View"` displays that finding's details and highlights its quote in the preview.
+  - **Risks:** remaining report sections (category scores, coverage, full priorities, review items, execution details expander).
+  - Severity badges: `Critical`, `High`, `Medium`, `Low`.
+  - If any agent failed (`status == "failed"`), show a `"Partial"` warning next to `Risk Level`.
+- **Safety & Limits**
+  - Contract and LLM text is untrusted: `html.escape(..., quote=True)` **before** any `unsafe_allow_html`. Escape first, then insert trusted highlight `<mark>` tags.
+  - Match quotes ignoring whitespace differences. If a quote cannot be located on the cited page, display `"Not located"` and never highlight a guess.
+  - CSS only: fade-in/slide-up on load, hover lift on cards and rows. No JavaScript or scroll triggers.
+  - Labels: 1–3 words. No new dependencies or backend changes.
+
+#### File-by-File Plan
+
+1. **`app/theme.py`**
+   - Keep existing paper palette, fonts, grain overlay, and `render_hero()`.
+   - Add CSS classes only (no JS, no scroll triggers):
+     - Load animations (`@keyframes ciqFadeUp`, `.ciq-fade-in`) for dashboard sections and cards.
+     - Hover lift transition on pastel metric cards (`.ciq-card:hover`) and finding rows (`.ciq-row:hover`).
+     - 2×2 pastel card grid (`.ciq-kpi-grid`, `.ciq-card`) with subtle pastel backgrounds per card (`Risk Level`, `Total Findings`, `High + Critical`, `Low Confidence`) and `.ciq-partial-badge` for `"Partial"` warning.
+     - Pill-style tab bar styling targeting Streamlit's `st.pills` / `st.segmented_control` wrapper (active pill, inactive hover state, compact 1–3 word labels).
+     - Severity badge classes (`.ciq-badge-critical`, `.ciq-badge-high`, `.ciq-badge-medium`, `.ciq-badge-low`).
+     - Scrollable document preview container (`.ciq-doc-preview`: fixed max-height, `overflow-y: auto`, subtle border, monospace/readable pre-wrap text) and highlight styles (`.ciq-hl` for other quotes, `.ciq-hl-active` for the selected finding's quote).
+     - Compact findings table row styling (`.ciq-table-head`, `.ciq-row`).
+
+2. **`app/assessment/ui.py`**
+   - Add pure escaping/highlighting helpers (stdlib `html` and `re` only):
+     - `escape_text(text: str) -> str`: wraps `html.escape(text, quote=True)`.
+     - `highlight_page_html(page_text: str, active_quote: str | None = None, other_quotes: list[str] | None = None) -> tuple[str, bool]`:
+       1. Escapes `page_text` and each candidate quote **first** with `html.escape(..., quote=True)`.
+       2. Builds whitespace-insensitive regex from escaped tokens (`r"\s+".join(re.escape(tok) for tok in escaped_quote.split())`).
+       3. Collects non-overlapping `(start, end, is_active)` spans (active quote takes priority over other quotes).
+       4. Inserts `<mark class="ciq-hl-active">...</mark>` / `<mark class="ciq-hl">...</mark>` strictly around already-escaped slices.
+       5. Returns `(safe_html, active_found)`; if `active_quote` is empty or unmatched, `active_found` is `False` and no guess is highlighted.
+     - `severity_badge_html(level: str) -> str`: maps normalized `critical/high/medium/low` (escaped fallback) to `.ciq-badge-*` HTML span.
+   - Add focused rendering helpers (all labels 1–3 words, zero new LLM calls, all untrusted text escaped before `unsafe_allow_html`):
+     - `_render_overview_tab(assessment, pages, selected_finding_id)`:
+       - Left column:
+         - 2×2 pastel KPI cards: `Risk Level` (with `"Partial"` badge if any `coverage.status == "failed"`), `Total Findings`, `High + Critical`, `Low Confidence` (`confidence < 0.7`).
+         - `Key Insights`: `assessment.summary.executive_summary` (via `st.write` or escaped HTML).
+         - `Top Suggestions`: first 3 items of `assessment.summary.priorities` (empty fallback if none).
+       - Right column:
+         - Page selector defaulting to the selected finding's `page_number` (or page 1).
+         - Calls `highlight_page_html(...)` on the selected page's text.
+         - If a finding is selected on this page and `active_found` is `False`, shows a clear `"Not located"` warning badge; never highlights a guess.
+         - Renders scrollable `.ciq-doc-preview` with escaped + highlighted HTML.
+       - Bottom (full width):
+         - Findings table (`Severity`, `Category`, `Confidence`, `Action`) with severity badge and per-row `"View"` button. Clicking `"View"` sets `st.session_state.selected_finding_id = finding.finding_id` and reruns/updates selection.
+         - Detail panel for the currently selected finding showing finding statement, rationale, recommendation, verbatim quote (with `"Not located"` notice when unmatched on its cited page), page number, confidence, source agents, optional `financial_impact` / `applicable_requirement`, and `review_reason` if `requires_review`.
+     - `_render_risks_tab(assessment, execution_metadata)`:
+       - Remaining existing report: `Category Scores`, `Agent Coverage`, `All Priorities`, `Review Items`, and `Execution Details` expander.
+   - Keep `render_assessment(assessment, execution_metadata=None, pages=None, chat_renderer=None)` clean as the dashboard entry point:
+     - Renders pill-style tab selector (`1 Overview`, `2 Risks`, `3 Chat`) using `st.segmented_control` (or `st.pills`, `selection_mode="single"`, falling back to active tab if user clicks active pill to deselect).
+     - Using single-view pill selection instead of `st.tabs` ensures only the active tab renders and `st.chat_input` only appears inside `3 Chat`.
+     - Calls `_render_overview_tab(...)`, `_render_risks_tab(...)`, or `chat_renderer()`.
+
+3. **`streamlit_app.py`**
+   - **Session state:** Track `uploaded_file_key`, `contract_id`, `extracted_pages` (`pages` list for Overview preview), `extraction_result`, `processing_error`, `risk_assessment_result`, `risk_assessment_error`, `active_tab`, `selected_finding_id`, and `chat_history`.
+   - **New-contract reset:** Helper `_reset_contract_state()` clears all contract/assessment/UI/chat state when `uploaded_file` changes (by `(name, size)`) or is removed, and before saving a new contract.
+   - **Landing-only before upload:** Keep hero + file uploader only when `uploaded_file is None` (no dashboard, chat, or placeholder boxes).
+   - **Single `"Analyze"` flow (before dashboard is complete):**
+     - Show selected filename and one primary `"Analyze"` button.
+     - On click:
+       1. Status `"Reading..."`: save temp PDF, call `extract_pages`, `build_chunks`, `save_contract`, per-page `extract_contract_data`, `consolidate_extraction`, `save_analysis_result(..., "metadata_extraction")`. Save `contract_id`, `extracted_pages`, and `extraction_result` in `st.session_state` (and delete temp PDF in `finally`).
+       2. Status `"Assessing..."`: call `run_graph_assessment(contract_id)` and save `risk_assessment_result` in `st.session_state`.
+   - **Failure & `"Retry"` without reprocessing:**
+     - If `processing_error` occurred before `contract_id` / extraction completed: show error message and `"Retry"` button.
+     - If `risk_assessment_error` occurred after processing succeeded (`st.session_state.contract_id` and `st.session_state.extracted_pages` exist): show the error and a `"Retry"` button that calls **only** `run_graph_assessment(st.session_state.contract_id)` under `"Assessing..."` (no PDF extraction, chunking, `save_contract`, or metadata extraction).
+   - **Dashboard gate:** Call `render_assessment(assessment, execution_metadata, pages=st.session_state.extracted_pages, chat_renderer=_render_chat_tab)` **only** when `st.session_state.risk_assessment_result` is set.
+   - **Chat tab (`_render_chat_tab`):** Reuse existing `_render_chat_message` and `answer_question` logic inside the `3 Chat` tab so Chat is only rendered and clickable after assessment completes; clear `chat_history` on new contract.
+   - Keep `st.session_state` and error displays clean with 1–3 word labels where applicable.
+
+#### Verification Plan (after approval & implementation)
+- `python -m py_compile streamlit_app.py app/theme.py app/assessment/ui.py`
+- `python -m pytest tests` (confirm all existing tests still pass)
+- Confirm with `git status --short` that only `streamlit_app.py`, `app/theme.py`, and `app/assessment/ui.py` were modified (plus `PLAN.md` from this step).
+- Manual/visual checklist for user review: landing screen before upload, single Analyze states (`Reading...`, `Assessing...`), Retry skipping reprocessing on assessment failure, all 3 pill tabs, `"Partial"` badge on failed agent, quote highlighting + `"Not located"`, XSS escaping check on `<script>`-like contract text, hover lift & fade-in CSS, Chat hidden until assessment completes, reset on new upload.
 
 ## Completed
 

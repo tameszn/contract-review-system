@@ -32,23 +32,43 @@ render_hero()
 
 
 # --------------------------------------
-# Session state
+# Session state helpers
 # --------------------------------------
 
-if "contract_id" not in st.session_state:
+_DEFAULT_STATE = {
+    "uploaded_file_key": None,
+    "contract_id": None,
+    "extracted_pages": None,
+    "extraction_result": None,
+    "processing_error": None,
+    "risk_assessment_result": None,
+    "risk_assessment_error": None,
+    "active_tab": "1 Overview",
+    "selected_finding_id": None,
+    "chat_history": [],
+}
+
+for _key, _default in _DEFAULT_STATE.items():
+    if _key not in st.session_state:
+        st.session_state[_key] = list(_default) if isinstance(_default, list) else _default
+
+
+def _reset_contract_state() -> None:
     st.session_state.contract_id = None
-
-if "risk_assessment_result" not in st.session_state:
+    st.session_state.extracted_pages = None
+    st.session_state.extraction_result = None
+    st.session_state.processing_error = None
     st.session_state.risk_assessment_result = None
-
-if "risk_assessment_error" not in st.session_state:
     st.session_state.risk_assessment_error = None
-
-if "chat_history" not in st.session_state:
+    st.session_state.active_tab = "1 Overview"
+    st.session_state.selected_finding_id = None
     st.session_state.chat_history = []
+    for _widget_key in ("ciq_preview_page", "ciq_tab_widget"):
+        if _widget_key in st.session_state:
+            del st.session_state[_widget_key]
 
 
-def _render_chat_message(message: dict):
+def _render_chat_message(message: dict) -> None:
     if message["role"] == "user":
         st.write(message["content"])
         return
@@ -70,74 +90,79 @@ def _render_chat_message(message: dict):
         st.error(message["content"])
 
 
-# --------------------------------------
-# Application header
-# --------------------------------------
+def _render_chat_tab() -> None:
+    for message in st.session_state.chat_history:
+        with st.chat_message(message["role"]):
+            _render_chat_message(message)
 
-st.subheader("Every clause. Every risk. Every page cited")
-st.write("AI-powered Contract Intelligence and Review Platform")
+    raw_question = st.chat_input("Ask a question...")
 
-st.divider()
+    if raw_question is None:
+        return
 
+    question = raw_question.strip()
+    if not question:
+        return
 
-# --------------------------------------
-# PDF Upload
-# --------------------------------------
+    user_message = {"role": "user", "content": question}
+    st.session_state.chat_history.append(user_message)
 
-uploaded_file = st.file_uploader(
-    "Upload your contract",
-    type=["pdf"],
-    accept_multiple_files=False,
-)
+    with st.chat_message("user"):
+        _render_chat_message(user_message)
 
-
-if uploaded_file is not None:
-
-    st.info(f"Selected file: {uploaded_file.name}")
-
-    if st.button(
-        "Process and analyze contract",
-        type="primary",
-        key="process_contract",
-    ):
-
-        temp_pdf_path = None
-
+    with st.chat_message("assistant"):
         try:
+            with st.spinner("Searching..."):
+                answer = answer_question(
+                    st.session_state.contract_id,
+                    question,
+                )
 
-            # 1. Save temporary PDF
+            if answer.status == "answered":
+                assistant_message = {
+                    "role": "assistant",
+                    "status": "answered",
+                    "claims": [claim.model_dump() for claim in answer.claims],
+                }
+            elif answer.status == "not_found":
+                assistant_message = {
+                    "role": "assistant",
+                    "status": "not_found",
+                    "content": "No answer found in this contract.",
+                }
+            else:
+                assistant_message = {
+                    "role": "assistant",
+                    "status": "unverified",
+                    "content": "Quotes could not be verified. Answer withheld.",
+                }
 
-            with tempfile.NamedTemporaryFile(
-                delete=False,
-                suffix=".pdf",
-            ) as temp_pdf:
+        except Exception as exc:
+            assistant_message = {
+                "role": "assistant",
+                "status": "error",
+                "content": f"Chat error: {exc}",
+            }
 
-                temp_pdf.write(uploaded_file.getbuffer())
-                temp_pdf_path = temp_pdf.name
+        _render_chat_message(assistant_message)
+        st.session_state.chat_history.append(assistant_message)
 
-            # 2. Extract PDF pages
 
-            with st.spinner("Extracting PDF pages..."):
+def _run_reading_phase(uploaded_file) -> bool:
+    """Read, save, and extract metadata; resume from saved contract on retry."""
+    temp_pdf_path = None
+    try:
+        with st.spinner("Reading..."):
+            if st.session_state.contract_id is None or st.session_state.extracted_pages is None:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_pdf:
+                    temp_pdf.write(uploaded_file.getbuffer())
+                    temp_pdf_path = temp_pdf.name
 
                 pages = extract_pages(temp_pdf_path)
-
-            if not pages:
-                raise ValueError("No pages could be extracted.")
-
-            st.success(f"Extracted {len(pages)} pages.")
-
-            # 3. Generate chunks
-
-            with st.spinner("Generating contract chunks..."):
+                if not pages:
+                    raise ValueError("No pages could be extracted.")
 
                 chunks = build_chunks(pages)
-
-            st.success(f"Generated {len(chunks)} chunks.")
-
-            # 4. Save contract and embeddings
-
-            with st.spinner("Saving contract to database..."):
-
                 contract_id = save_contract(
                     filename=uploaded_file.name,
                     pages=pages,
@@ -145,275 +170,116 @@ if uploaded_file is not None:
                 )
 
                 st.session_state.contract_id = contract_id
+                st.session_state.extracted_pages = pages
+                st.session_state.extraction_result = None
                 st.session_state.risk_assessment_result = None
                 st.session_state.risk_assessment_error = None
                 st.session_state.chat_history = []
 
-            st.success("Contract successfully saved!")
-
-            st.write(f"**Contract ID:** `{contract_id}`")
-
-            # 5. Extract structured information
-
-            page_results = []
-
-            with st.spinner(
-                "Analyzing contract... This might take some minutes."
-            ):
-
-                for page in pages:
-
+            if st.session_state.extraction_result is None:
+                page_results = []
+                for page in st.session_state.extracted_pages:
                     text = page["text"].strip()
-
                     if not text:
                         continue
-
-                    if page["is_scanned"]:
-                        st.warning(
-                            f"Page {page['page']} may be scanned "
-                            "and contain insufficient extractable text."
-                        )
-
                     result = extract_contract_data(
                         text=text,
                         page_number=page["page"],
                     )
-
                     page_results.append(result)
 
-            if not page_results:
-                raise ValueError(
-                    "No structured extraction results were generated."
-                )
-
-            # 6. Consolidate extraction results
-
-            with st.spinner("Consolidating contract information..."):
+                if not page_results:
+                    raise ValueError("No extraction results generated.")
 
                 final_result = consolidate_extraction(page_results)
-
-            # 7. Save extraction results
-
-            with st.spinner("Saving analysis results..."):
-
-                analysis_id = save_analysis_result(
-                    contract_id=contract_id,
+                save_analysis_result(
+                    contract_id=st.session_state.contract_id,
                     analysis_type="metadata_extraction",
                     result=final_result,
                 )
+                st.session_state.extraction_result = final_result
 
-            st.success("Contract analysis completed successfully!")
+        st.session_state.processing_error = None
+        return True
 
-            # 8. Processing summary
+    except Exception as exc:
+        st.session_state.processing_error = str(exc)
+        return False
 
-            st.divider()
-            st.subheader("Processing Summary")
-
-            col1, col2, col3 = st.columns(3)
-
-            col1.metric("Pages extracted", len(pages))
-            col2.metric("Chunks generated", len(chunks))
-            col3.metric("Pages analyzed", len(page_results))
-
-            st.write(f"**Contract ID:** `{contract_id}`")
-            st.write(f"**Analysis ID:** `{analysis_id}`")
-
-            # 9. Extracted metadata
-
-            st.divider()
-            st.subheader("Extracted Contract Metadata")
-
-            st.json(
-                final_result.metadata.model_dump(mode="json")
-            )
-
-            # 10. Extracted clauses
-
-            st.divider()
-
-            st.subheader(
-                f"Extracted Clauses ({len(final_result.clauses)})"
-            )
-
-            if final_result.clauses:
-
-                for index, clause in enumerate(
-                    final_result.clauses,
-                    start=1,
-                ):
-
-                    title = (
-                        clause.clause_title
-                        or clause.clause_type
-                    )
-
-                    with st.expander(
-                        f"{index}. {title} — Page {clause.page_number}"
-                    ):
-
-                        st.write(
-                            f"**Clause type:** {clause.clause_type}"
-                        )
-
-                        if clause.section:
-                            st.write(
-                                f"**Section:** {clause.section}"
-                            )
-
-                        st.write(clause.clause_text)
-
-            else:
-                st.info("No clauses were identified.")
-
-            # 11. Extracted PDF content
-
-            st.divider()
-            st.subheader("Extracted PDF Content")
-
-            for page in pages:
-
-                with st.expander(f"Page {page['page']}"):
-
-                    if page["is_scanned"]:
-                        st.warning("This page may require OCR.")
-
-                    st.text(page["text"])
-
-        except Exception as e:
-
-            st.error(f"Processing failed: {e}")
-            st.exception(e)
-
-        finally:
-
-            if temp_pdf_path:
-                Path(temp_pdf_path).unlink(missing_ok=True)
+    finally:
+        if temp_pdf_path:
+            Path(temp_pdf_path).unlink(missing_ok=True)
 
 
-else:
-    st.caption("Upload a PDF contract to begin.")
+def _run_assessing_phase() -> bool:
+    """Run risk assessment for the saved contract."""
+    try:
+        with st.spinner("Assessing..."):
+            result = run_graph_assessment(st.session_state.contract_id)
 
-
-# --------------------------------------
-# Contract Risk Assessment
-# --------------------------------------
-
-if st.session_state.contract_id:
-
-    st.divider()
-    st.subheader("Contract Risk Assessment")
-
-    if st.button(
-        "Run Risk Assessment",
-        type="primary",
-        key="run_risk_assessment",
-    ):
-
+        st.session_state.risk_assessment_result = result
         st.session_state.risk_assessment_error = None
+        st.session_state.active_tab = "1 Overview"
+        st.session_state.selected_finding_id = None
+        return True
 
-        try:
+    except Exception as exc:
+        st.session_state.risk_assessment_result = None
+        st.session_state.risk_assessment_error = str(exc)
+        return False
 
-            with st.spinner(
-                "Running four specialist agents... Please wait."
-            ):
 
-                result = run_graph_assessment(
-                    st.session_state.contract_id
-                )
+# --------------------------------------
+# PDF Upload
+# --------------------------------------
 
-            st.session_state.risk_assessment_result = result
+uploaded_file = st.file_uploader(
+    "Upload PDF",
+    type=["pdf"],
+    accept_multiple_files=False,
+)
 
-        except Exception as e:
+if uploaded_file is None:
+    if st.session_state.uploaded_file_key is not None:
+        _reset_contract_state()
+        st.session_state.uploaded_file_key = None
+else:
+    file_key = (uploaded_file.name, uploaded_file.size)
+    if file_key != st.session_state.uploaded_file_key:
+        _reset_contract_state()
+        st.session_state.uploaded_file_key = file_key
 
-            st.session_state.risk_assessment_result = None
-            st.session_state.risk_assessment_error = str(e)
+    if st.session_state.risk_assessment_result is None:
+        st.caption(uploaded_file.name)
 
-    # Display assessment errors
-
-    if st.session_state.risk_assessment_error:
-
-        st.error(
-            f"Risk assessment failed: "
-            f"{st.session_state.risk_assessment_error}"
+        error_message = (
+            st.session_state.processing_error
+            or st.session_state.risk_assessment_error
         )
+        if error_message:
+            st.error(error_message)
+            trigger = st.button("Retry", type="primary", key="analyze_contract")
+        else:
+            trigger = st.button("Analyze", type="primary", key="analyze_contract")
 
-    # Display completed assessment
+        if trigger:
+            st.session_state.processing_error = None
+            st.session_state.risk_assessment_error = None
 
-    if st.session_state.risk_assessment_result:
+            reading_ok = True
+            if st.session_state.extraction_result is None:
+                reading_ok = _run_reading_phase(uploaded_file)
 
+            if reading_ok:
+                _run_assessing_phase()
+
+            st.rerun()
+    else:
+        st.divider()
         result = st.session_state.risk_assessment_result
-
         render_assessment(
-            result["assessment"],
-            result.get("execution_metadata"),
+            assessment=result["assessment"],
+            execution_metadata=result.get("execution_metadata"),
+            pages=st.session_state.extracted_pages,
+            chat_renderer=_render_chat_tab,
         )
-
-    # --------------------------------------
-    # Contract Q&A Chat
-    # --------------------------------------
-
-    st.divider()
-    st.subheader("Ask About This Contract")
-
-    for message in st.session_state.chat_history:
-        with st.chat_message(message["role"]):
-            _render_chat_message(message)
-
-    raw_question = st.chat_input("Ask a question about this contract...")
-
-    if raw_question is not None:
-        question = raw_question.strip()
-
-        if question:
-            user_message = {"role": "user", "content": question}
-            st.session_state.chat_history.append(user_message)
-
-            with st.chat_message("user"):
-                _render_chat_message(user_message)
-
-            with st.chat_message("assistant"):
-                try:
-                    with st.spinner("Searching contract..."):
-                        answer = answer_question(
-                            st.session_state.contract_id,
-                            question,
-                        )
-
-                    if answer.status == "answered":
-                        assistant_message = {
-                            "role": "assistant",
-                            "status": "answered",
-                            "claims": [
-                                claim.model_dump()
-                                for claim in answer.claims
-                            ],
-                        }
-                    elif answer.status == "not_found":
-                        assistant_message = {
-                            "role": "assistant",
-                            "status": "not_found",
-                            "content": (
-                                "I could not find an answer to that question "
-                                "in the uploaded contract."
-                            ),
-                        }
-                    else:
-                        assistant_message = {
-                            "role": "assistant",
-                            "status": "unverified",
-                            "content": (
-                                "An answer was generated, but its quotes could "
-                                "not be verified against the contract text, so "
-                                "it was withheld."
-                            ),
-                        }
-
-                except Exception as exc:
-                    assistant_message = {
-                        "role": "assistant",
-                        "status": "error",
-                        "content": f"Could not answer your question: {exc}",
-                    }
-
-                _render_chat_message(assistant_message)
-                st.session_state.chat_history.append(assistant_message)
