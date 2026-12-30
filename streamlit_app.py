@@ -5,7 +5,14 @@ from pathlib import Path
 
 import streamlit as st
 
-from app.theme import inject_theme, render_hero
+from app.theme import (
+    inject_theme,
+    render_hero,
+    render_landing_features,
+    render_upload_section_intro,
+    render_bottom_cta,
+    render_workspace_header,
+)
 from app.pdf_extractor import extract_pages
 from app.chunking import build_chunks
 from app.repo import save_contract, save_analysis_result
@@ -28,8 +35,8 @@ st.set_page_config(
     layout="wide",
 )
 
-inject_theme()
-render_hero()
+is_workspace = st.session_state.get("contract_pdf") is not None
+inject_theme(workspace=is_workspace)
 
 
 # --------------------------------------
@@ -47,6 +54,7 @@ _DEFAULT_STATE = {
     "active_tab": "1 Overview",
     "selected_finding_id": None,
     "chat_history": [],
+    "ciq_chat_expanded": False,
 }
 
 for _key, _default in _DEFAULT_STATE.items():
@@ -64,6 +72,7 @@ def _reset_contract_state() -> None:
     st.session_state.active_tab = "1 Overview"
     st.session_state.selected_finding_id = None
     st.session_state.chat_history = []
+    st.session_state.ciq_chat_expanded = False
     for _widget_key in ("ciq_preview_page", "ciq_tab_widget"):
         if _widget_key in st.session_state:
             del st.session_state[_widget_key]
@@ -231,28 +240,48 @@ def _run_assessing_phase() -> bool:
 
 
 # --------------------------------------
-# PDF Upload
+# Landing page / workspace routing
 # --------------------------------------
 
-uploaded_file = st.file_uploader(
-    "Upload PDF",
-    type=["pdf"],
-    accept_multiple_files=False,
-)
-
-if uploaded_file is None:
-    if st.session_state.uploaded_file_key is not None:
-        _reset_contract_state()
-        st.session_state.uploaded_file_key = None
+if is_workspace:
+    current_file = st.session_state.get("contract_pdf")
+    render_workspace_header()
+    expander_label = (
+        f"Contract file — {current_file.name}" if current_file is not None else "Contract file"
+    )
+    with st.expander(expander_label, expanded=False):
+        uploaded_file = st.file_uploader(
+            "Upload PDF",
+            type=["pdf"],
+            accept_multiple_files=False,
+            key="contract_pdf",
+        )
 else:
+    render_hero()
+    render_landing_features()
+    render_upload_section_intro()
+    uploaded_file = st.file_uploader(
+        "Upload PDF",
+        type=["pdf"],
+        accept_multiple_files=False,
+        key="contract_pdf",
+    )
+    render_bottom_cta()
+    if uploaded_file is not None:
+        st.rerun()
+
+if is_workspace and uploaded_file is None:
+    _reset_contract_state()
+    st.session_state.uploaded_file_key = None
+    st.rerun()
+
+if uploaded_file is not None:
     file_key = (uploaded_file.name, uploaded_file.size)
     if file_key != st.session_state.uploaded_file_key:
         _reset_contract_state()
         st.session_state.uploaded_file_key = file_key
 
     if st.session_state.risk_assessment_result is None:
-        st.caption(uploaded_file.name)
-
         error_message = (
             st.session_state.processing_error
             or st.session_state.risk_assessment_error
@@ -276,7 +305,6 @@ else:
 
             st.rerun()
     else:
-        st.divider()
         result = st.session_state.risk_assessment_result
         accepted_params = inspect.signature(render_assessment).parameters
         render_kwargs = {

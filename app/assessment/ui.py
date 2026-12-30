@@ -447,6 +447,60 @@ def _render_risks_tab(assessment, execution_metadata: dict) -> None:
             st.json(execution_metadata)
 
 
+def _toggle_chat_window() -> None:
+    st.session_state["ciq_chat_expanded"] = not st.session_state.get(
+        "ciq_chat_expanded", False
+    )
+
+
+def _render_chat_window(chat_renderer) -> None:
+    if "ciq_chat_expanded" not in st.session_state:
+        st.session_state["ciq_chat_expanded"] = False
+
+    expanded = bool(st.session_state.get("ciq_chat_expanded", False))
+    has_history = bool(st.session_state.get("chat_history"))
+    status_text = "contract conversation" if has_history else "waiting for a question"
+
+    with st.container(border=True):
+        st.markdown('<span class="ciq-chat-marker"></span>', unsafe_allow_html=True)
+        head_left, head_right = st.columns([1.45, 0.55], gap="small")
+        with head_left:
+            st.markdown(
+                f'<div class="ciq-chat-status"><span class="ciq-chat-dot"></span>'
+                f'{escape_text(status_text)}</div>',
+                unsafe_allow_html=True,
+            )
+        with head_right:
+            st.button(
+                "Minimize" if expanded else "Open chat",
+                key="ciq_chat_toggle",
+                on_click=_toggle_chat_window,
+                use_container_width=True,
+            )
+
+        if expanded:
+            st.markdown(
+                '<div class="ciq-chat-open-body"></div>',
+                unsafe_allow_html=True,
+            )
+            if chat_renderer is not None:
+                chat_renderer()
+            else:
+                st.info("Chat unavailable.")
+        else:
+            st.markdown(
+                '<div class="ciq-chat-collapsed">'
+                '<p class="ciq-chat-collapsed-note">Open the chat window to ask questions '
+                'about this contract. Answers are checked against the cited page before they appear.</p>'
+                '<div class="ciq-chat-suggestions">'
+                '<div class="ciq-chat-suggestion"><span>What are the termination rights?</span><span>example</span></div>'
+                '<div class="ciq-chat-suggestion"><span>Does the contract limit liability?</span><span>example</span></div>'
+                '<div class="ciq-chat-suggestion"><span>Which confidentiality obligations apply?</span><span>example</span></div>'
+                '</div></div>',
+                unsafe_allow_html=True,
+            )
+
+
 def render_assessment(
     assessment,
     execution_metadata=None,
@@ -482,7 +536,4 @@ def render_assessment(
     elif active_tab == "2 Risks":
         _render_risks_tab(assessment, execution_metadata)
     elif active_tab == "3 Chat":
-        if chat_renderer is not None:
-            chat_renderer()
-        else:
-            st.info("Chat unavailable.")
+        _render_chat_window(chat_renderer)

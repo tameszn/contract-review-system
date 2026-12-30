@@ -7,25 +7,29 @@ HERO_IMAGE = Path(__file__).resolve().parent.parent / "assets" / "hero.png"
 
 _CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
 
 :root {
-    --paper: #FAF9F6;
-    --paper-deep: #F1EEE7;
-    --ink: #2B2722;
-    --muted: #6B645A;
-    --accent: #B4532A;
+    --paper: #F7F5F0;
+    --paper-deep: #EFECE6;
+    --stone: #E4DED3;
+    --ink: #1C1B18;
+    --muted: #6E685D;
+    --accent: #8F5B3D;
+    --sage: #7D8270;
+    --taupe: #78705F;
+    --lavender-grey: #878293;
+    --line: rgba(28, 27, 24, 0.14);
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 html, [data-testid="stMain"] { scroll-behavior: smooth; }
 
 .stApp {
-    background:
-        radial-gradient(1100px 520px at 8% 4%, rgba(235, 223, 208, 0.55), transparent 62%),
-        radial-gradient(900px 480px at 94% 10%, rgba(214, 226, 232, 0.48), transparent 60%),
-        radial-gradient(850px 520px at 52% 96%, rgba(220, 232, 224, 0.45), transparent 64%),
-        var(--paper);
+    background: var(--paper);
     color: var(--ink);
+    font-family: var(--font-sans);
 }
 
 [data-testid="stHeader"],
@@ -33,7 +37,10 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
 [data-testid="stMain"] { background: transparent !important; }
 
 [data-testid="stMain"] { overflow-x: hidden; }
-.block-container { padding-top: 0 !important; }
+.block-container {
+    max-width: 100% !important;
+    padding: 0 clamp(1rem, 3vw, 2.75rem) 2rem !important;
+}
 
 /* Uniform, very soft grain over everything (including the hero image) */
 .stApp::before {
@@ -45,82 +52,6 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
     opacity: 0.35;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.21  0 0 0 0 0.14  0 0 0 0.8 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-/* ---------- Hero ---------- */
-.ciq-hero {
-    position: relative;
-    width: 100vw;
-    left: 50%;
-    transform: translateX(-50%);
-    min-height: 88vh;
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    align-items: center;
-}
-.ciq-hero-text { padding: 0 1rem 0 max(5vw, 2rem); }
-
-.ciq-title {
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 800;
-    font-size: clamp(2.4rem, 5.2vw, 4.6rem);
-    letter-spacing: -0.04em;
-    line-height: 1.05;
-    margin: 0;
-    color: var(--ink);
-}
-.ciq-sub {
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 500;
-    font-size: clamp(0.8rem, 1.15vw, 1.05rem);
-    white-space: nowrap;
-    color: var(--muted);
-    margin: 1.1rem 0 2.2rem;
-}
-a.ciq-cta {
-    display: inline-block;
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 700;
-    font-size: 1rem;
-    padding: 0.85rem 1.8rem;
-    border-radius: 8px;
-    background: var(--ink);
-    color: var(--paper) !important;
-    text-decoration: none !important;
-    transition: background 0.2s ease, transform 0.2s ease;
-}
-a.ciq-cta:hover { background: var(--accent); transform: translateY(-2px); }
-
-.ciq-hero-img { height: 100%; display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
-.ciq-hero-img img {
-    width: 100%;
-    height: auto;
-    display: block;
-    filter: contrast(1.03) saturate(1.04);
-    /* warm paper background dissolves cleanly into the app canvas */
-    mix-blend-mode: multiply;
-    /* soft feather on every border plus an airy bottom-left fade */
-    -webkit-mask-image:
-        linear-gradient(to right, transparent 0%, #000 3.5%),
-        linear-gradient(to left, transparent 0%, #000 3.2%),
-        linear-gradient(to bottom, transparent 0%, #000 2.2%),
-        linear-gradient(to top, transparent 0%, #000 2%),
-        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
-    -webkit-mask-composite: source-in;
-            mask-image:
-        linear-gradient(to right, transparent 0%, #000 3.5%),
-        linear-gradient(to left, transparent 0%, #000 3.2%),
-        linear-gradient(to bottom, transparent 0%, #000 2.2%),
-        linear-gradient(to top, transparent 0%, #000 2%),
-        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
-            mask-composite: intersect;
-}
-
-@media (max-width: 900px) {
-    .ciq-hero { grid-template-columns: 1fr; min-height: auto; padding: 3rem 0; }
-    .ciq-hero-text { padding: 0 1.5rem; }
-    .ciq-sub { white-space: normal; }
-    .ciq-hero-img { margin-top: 2rem; }
 }
 
 /* ---------- Main content ---------- */
@@ -555,18 +486,20 @@ button[kind="segmented_controlActive"],
 [data-testid="stHorizontalBlock"] {
     align-items: center;
 }
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: linear-gradient(160deg, rgba(255, 254, 251, 0.86), rgba(244, 239, 232, 0.72));
-    border: 1px solid rgba(43, 39, 34, 0.10) !important;
-    border-radius: 13px !important;
-    padding: 0.65rem 0.95rem !important;
-    box-shadow: 0 5px 16px rgba(43, 39, 34, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+div[data-testid="stVerticalBlockBorderWrapper"],
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] {
+    background: #FCFAF6;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    padding: 0.72rem 0.95rem !important;
+    box-shadow: 0 8px 22px -20px rgba(28, 27, 24, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.85);
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(43, 39, 34, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    border-color: rgba(180, 83, 42, 0.34) !important;
+div[data-testid="stVerticalBlockBorderWrapper"]:hover,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -18px rgba(28, 27, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border-color: rgba(143, 91, 61, 0.32) !important;
 }
 .stButton > button[kind="secondary"] {
     border-radius: 999px !important;
@@ -598,12 +531,633 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover {
     background: linear-gradient(135deg, #B4532A 0%, #8C3C1C 100%) !important;
     box-shadow: 0 8px 20px rgba(180, 83, 42, 0.28) !important;
 }
+
+/* ============================================================
+   ContractIQ — Editorial landing + harmonised workspace
+   ============================================================ */
+
+/* ---------- Editorial hero ---------- */
+.ciq-hero {
+    width: 100%;
+    min-height: min(88vh, 760px);
+    padding: 1.5rem 0 2.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: center;
+}
+.ciq-hero-text { padding: 0 1rem 0 max(5vw, 2rem); }
+
+.stApp .ciq-title {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(2.8rem, 5.6vw, 5.2rem);
+    letter-spacing: -0.06em;
+    line-height: 0.95;
+    margin: 0;
+    color: var(--ink);
+    transform: translateX(calc(var(--ciq-px, 0) * 18px));
+    transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+.ciq-hero:hover .ciq-title {
+    color: var(--lavender-grey);
+    text-shadow: 0 10px 32px rgba(135, 130, 147, 0.28);
+}
+
+.stApp .ciq-sub {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: clamp(0.68rem, 0.82vw, 0.78rem);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: normal;
+    color: var(--muted);
+    margin: 0.95rem 0 0.85rem;
+}
+.stApp .ciq-tagline {
+    font-family: var(--font-sans);
+    font-size: clamp(1rem, 1.35vw, 1.24rem);
+    line-height: 1.48;
+    color: var(--ink);
+    max-width: 30rem;
+    margin: 0 0 1.7rem;
+}
+.stApp .ciq-tagline strong { font-weight: 800; }
+
+a.ciq-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding: 0.95rem 1.45rem;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--paper) !important;
+    text-decoration: none !important;
+    border: 1px solid var(--ink);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+a.ciq-cta::after { content: "↗"; font-size: 0.95rem; line-height: 1; }
+a.ciq-cta:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.ciq-hero-img { height: 100%; display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
+.ciq-hero-img img {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: contrast(1.03) saturate(1.04);
+    mix-blend-mode: multiply;
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 3.5%),
+        linear-gradient(to left, transparent 0%, #000 3.2%),
+        linear-gradient(to bottom, transparent 0%, #000 2.2%),
+        linear-gradient(to top, transparent 0%, #000 2%),
+        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
+    -webkit-mask-composite: source-in;
+            mask-image:
+        linear-gradient(to right, transparent 0%, #000 3.5%),
+        linear-gradient(to left, transparent 0%, #000 3.2%),
+        linear-gradient(to bottom, transparent 0%, #000 2.2%),
+        linear-gradient(to top, transparent 0%, #000 2%),
+        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
+            mask-composite: intersect;
+}
+
+/* ---------- Sticky-stacking feature panels ---------- */
+.ciq-feature-stack {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1240px;
+    margin: 1.5rem auto 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+.ciq-feature-panel {
+    position: sticky;
+    top: calc(5.1rem + (var(--stack-index, 0) * 1.25rem));
+    z-index: calc(10 + (var(--stack-index, 0) * 10));
+    min-height: min(72vh, 680px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.2rem, 2vw, 1.8rem);
+    padding: clamp(1.35rem, 2.6vw, 2.5rem);
+    border: 1px solid var(--panel-line, rgba(28, 27, 24, 0.18));
+    border-radius: 3px;
+    background: var(--panel-bg, var(--paper-deep));
+    color: var(--panel-ink, var(--ink));
+    box-shadow: 0 28px 60px -38px rgba(28, 27, 24, 0.55);
+    overflow: hidden;
+}
+.ciq-panel-understand { --panel-bg: #78705F; --panel-ink: #F7F5F0; --panel-line: rgba(247,245,240,0.18); }
+.ciq-panel-assess { --panel-bg: #CEC4B4; --panel-ink: #1C1B18; --panel-line: rgba(28,27,24,0.18); }
+.ciq-panel-decide { --panel-bg: #DCE2D3; --panel-ink: #1C1B18; --panel-line: rgba(28,27,24,0.18); }
+
+.ciq-feature-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: clamp(1rem, 3vw, 3rem);
+    align-items: start;
+}
+.stApp .ciq-feature-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    opacity: 0.78;
+    margin: 0 0 0.7rem;
+}
+.stApp .ciq-feature-title {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(1.8rem, 3.5vw, 3.35rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    margin: 0;
+    color: inherit;
+}
+.stApp .ciq-feature-desc {
+    font-family: var(--font-sans);
+    font-size: clamp(0.93rem, 1.08vw, 1.08rem);
+    line-height: 1.58;
+    margin: 0.2rem 0 0;
+    color: inherit;
+    opacity: 0.9;
+    max-width: 33rem;
+}
+
+/* Embedded UI previews */
+.ciq-feature-preview {
+    margin-top: auto;
+    flex: 1;
+    min-height: 250px;
+    display: flex;
+    overflow: hidden;
+    border-radius: 5px;
+    border: 1px solid rgba(28, 27, 24, 0.16);
+    background: #FCFBF8;
+    color: var(--ink);
+    box-shadow: 0 18px 44px -30px rgba(0, 0, 0, 0.55);
+}
+.ciq-pv-shell { width: 100%; display: flex; flex-direction: column; }
+.ciq-pv-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    background: #F4F1EA;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.ciq-pv-topbar strong { color: var(--ink); font-weight: 700; }
+.ciq-pv-body { flex: 1; padding: 0.9rem; display: flex; gap: 0.85rem; }
+.ciq-pv-docpane {
+    width: 42%;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #F8F5EE;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+}
+.ciq-pv-docpane span {
+    display: block;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(28, 27, 24, 0.14);
+}
+.ciq-pv-docpane span:nth-child(2n) { width: 82%; }
+.ciq-pv-docpane span:nth-child(3n) { width: 64%; }
+.ciq-pv-docpane .ciq-pv-doc-title {
+    height: auto;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+}
+.ciq-pv-fields { flex: 1; display: flex; flex-direction: column; gap: 0.42rem; }
+.ciq-pv-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.42rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #FFFFFF;
+    font-size: 0.68rem;
+    line-height: 1.25;
+}
+.ciq-pv-field small {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.ciq-pv-tag {
+    flex-shrink: 0;
+    padding: 0.14rem 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper-deep);
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.ciq-pv-list { width: 100%; display: flex; flex-direction: column; }
+.ciq-pv-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.58rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.72rem;
+}
+.ciq-pv-row:last-child { border-bottom: none; }
+.ciq-pv-row small {
+    display: block;
+    margin-top: 0.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.54rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+.ciq-pv-pill {
+    padding: 0.18rem 0.48rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--paper-deep);
+}
+.ciq-pv-pill.pv-med { background: #EFE5C9; color: #6F5312; border-color: rgba(111,83,18,0.2); }
+.ciq-pv-pill.pv-low { background: #E1E8DA; color: #3D5A3B; border-color: rgba(61,90,59,0.2); }
+.ciq-pv-pill.pv-high { background: #EED8CE; color: #7E4328; border-color: rgba(126,67,40,0.2); }
+.ciq-pv-pill.pv-ok { background: #E3E8DC; color: #40513C; border-color: rgba(64,81,60,0.2); }
+.ciq-pv-status {
+    font-family: var(--font-mono);
+    font-size: 0.54rem;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.ciq-pv-decision { width: 100%; display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 0.75rem; }
+.ciq-pv-score {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #F6F1E6;
+    padding: 0.7rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.ciq-pv-score strong {
+    font-family: var(--font-sans);
+    font-size: 1.45rem;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+}
+.ciq-pv-score small {
+    font-family: var(--font-mono);
+    font-size: 0.54rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+.ciq-pv-findings { border: 1px solid var(--line); border-radius: 3px; background: #FFFFFF; overflow: hidden; }
+.ciq-pv-finding { padding: 0.58rem 0.7rem; border-bottom: 1px solid var(--line); }
+.ciq-pv-finding:last-child { border-bottom: none; }
+.ciq-pv-finding strong { font-size: 0.72rem; font-weight: 600; }
+.ciq-pv-finding p {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+.ciq-pv-cite {
+    display: inline-block;
+    margin-top: 0.28rem;
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--accent);
+}
+
+/* ---------- Landing upload entry points ---------- */
+.ciq-upload-section {
+    position: relative;
+    z-index: 4;
+    max-width: 1020px;
+    margin: 2.5rem auto 1.25rem;
+    padding: clamp(1.3rem, 2.4vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-deep);
+}
+.stApp .ciq-upload-section h2 {
+    font-family: var(--font-sans);
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin: 0.25rem 0 0.55rem;
+}
+.stApp .ciq-upload-section p { color: var(--muted); line-height: 1.55; margin: 0; max-width: 40rem; }
+.stApp .ciq-upload-section .ciq-feature-kicker { color: var(--accent); opacity: 1; }
+
+.ciq-bottom-cta { text-align: center; margin: 1.25rem auto 2rem; }
+.ciq-bottom-cta a.ciq-cta { padding: 1.05rem 1.7rem; }
+
+[data-testid="stFileUploader"] section {
+    background: #FCFBF8;
+    border: 1px dashed rgba(28, 27, 24, 0.3);
+    border-radius: 4px;
+    padding: 1.15rem 1.25rem;
+}
+[data-testid="stFileUploader"] section:hover { border-color: var(--accent); }
+[data-testid="stExpander"] {
+    background: #FCFBF8;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+#ciq-upload { scroll-margin-top: 4rem; }
+
+/* ---------- Compact workspace harmonisation ---------- */
+.ciq-workspace-marker { display: block; height: 0; overflow: hidden; }
+.ciq-workspace-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.15rem 0 0.7rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0.6rem;
+}
+.ciq-workspace-title {
+    font-family: var(--font-sans);
+    font-size: 1.18rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+}
+.ciq-workspace-sub {
+    margin-left: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.ciq-workspace-badge {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+}
+body:has(.ciq-workspace-marker) .block-container { padding-top: 0.65rem !important; }
+body:has(.ciq-workspace-marker) [data-testid="stExpander"] { margin-bottom: 0.35rem; }
+body:has(.ciq-workspace-marker) [data-testid="stExpander"] summary { padding: 0.35rem 0.65rem; }
+
+/* Warm, muted workspace surfaces */
+.ciq-banner {
+    background: linear-gradient(125deg, #FCFAF6 0%, #EFECE4 58%, #E7E3DA 100%);
+    border-color: var(--line);
+}
+.ciq-card-total { background: linear-gradient(145deg, #F3F1F0 0%, #E6E2E0 100%); --ciq-card-accent: linear-gradient(90deg, #8D8580, #B1A7A0); }
+.ciq-card-highcrit { background: linear-gradient(145deg, #F7ECE6 0%, #EED9CE 100%); --ciq-card-accent: linear-gradient(90deg, #A05B3E, #C98B6D); }
+.ciq-card-lowconf { background: linear-gradient(145deg, #EEF1EC 0%, #DDE4D8 100%); --ciq-card-accent: linear-gradient(90deg, #6D7A69, #99A694); }
+.ciq-risk-low { background: linear-gradient(145deg, #EEF3EA 0%, #DDE6D5 100%); --ciq-card-accent: linear-gradient(90deg, #5B7055, #8EA386); }
+.ciq-risk-medium { background: linear-gradient(145deg, #F6EFDF 0%, #EADEBF 100%); --ciq-card-accent: linear-gradient(90deg, #9B7A34, #C9AB69); }
+.ciq-risk-high { background: linear-gradient(145deg, #F6E8E0 0%, #EBD3C4 100%); --ciq-card-accent: linear-gradient(90deg, #9A5336, #C68160); }
+.ciq-badge-critical { background: #EDD9D4; color: #7A2E24; border-color: rgba(122, 46, 36, 0.22); }
+.ciq-badge-high { background: #F1E1D5; color: #83462B; border-color: rgba(131, 70, 43, 0.22); }
+.ciq-badge-medium { background: #F1E8D0; color: #6E5314; border-color: rgba(110, 83, 20, 0.22); }
+.ciq-badge-low { background: #E2E9DB; color: #3C5737; border-color: rgba(60, 87, 55, 0.22); }
+.ciq-badge-muted { background: #EAE6DE; color: #5F5A51; border-color: rgba(95, 90, 81, 0.22); }
+.ciq-panel { background: #FCFAF6; border-color: var(--line); }
+.ciq-doc-preview { background: #FFFEFB; border-color: var(--line); }
+.ciq-quote-box { background: #F8F4EC; border-left-color: var(--accent); }
+
+/* ---------- Chat window (reference: screenshot 4) ---------- */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker),
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) {
+    width: 100%;
+    max-width: 920px;
+    margin: 0.85rem auto 0.6rem;
+    padding: 1rem 1.15rem !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    background: #FCFBF8 !important;
+    box-shadow: 0 22px 50px -34px rgba(28, 27, 24, 0.42);
+    transform: none !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker):hover,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker):hover {
+    transform: none !important;
+    border-color: var(--line) !important;
+}
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-open-body) {
+    min-height: min(64vh, 560px);
+}
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) > div[data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {
+    margin-top: auto;
+    padding-top: 0.8rem;
+}
+.ciq-chat-marker { display: block; height: 0; overflow: hidden; }
+.ciq-chat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 0.35rem;
+}
+.ciq-chat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+    display: inline-block;
+}
+.ciq-chat-collapsed {
+    border-top: 1px solid var(--line);
+    margin-top: 0.5rem;
+    padding-top: 0.2rem;
+}
+.stApp .ciq-chat-collapsed-note {
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0.45rem 0 0.55rem;
+}
+.ciq-chat-suggestions { display: flex; flex-direction: column; }
+.ciq-chat-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.84rem;
+    color: var(--ink);
+}
+.ciq-chat-suggestion span:last-child {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.st-key-ciq_chat_toggle button { min-height: 0 !important; }
+.ciq-chat-open-body { animation: ciqChatOpen 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ciqChatOpen {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid="stChatMessage"],
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid="stChatMessage"] {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 0.62rem 0.1rem;
+    margin: 0;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid="stChatMessage"]:last-of-type,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid="stChatMessage"]:last-of-type { border-bottom: none; }
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid^="stChatMessageAvatar"],
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid^="stChatMessageAvatar"] { display: none; }
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid="stChatInput"],
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid="stChatInput"] {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0.35rem 0.45rem 0.35rem 0.8rem;
+    box-shadow: 0 4px 14px -10px rgba(28, 27, 24, 0.35);
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid="stChatInput"] textarea,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid="stChatInput"] textarea {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--ink);
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) [data-testid="stChatInput"] button,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) [data-testid="stChatInput"] button {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+    border-radius: 8px !important;
+    min-height: 2rem !important;
+    height: 2rem !important;
+    width: 2rem !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker) .ciq-chat-body-marker,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) .ciq-chat-body-marker { display: block; height: 0; overflow: hidden; }
+
+/* Hide the tiny helper iframe that binds the hero pointer interaction */
+div[data-testid="stElementContainer"]:has(iframe[data-testid="stIFrame"]) { display: none !important; }
+
+/* ---------- Responsive / accessibility ---------- */
+@media (max-width: 900px) {
+    .ciq-hero { grid-template-columns: 1fr; min-height: auto; padding: 2.5rem 0; }
+    .ciq-hero-text { padding: 0 1.5rem; }
+    .ciq-hero-img { margin-top: 1.75rem; }
+    .ciq-feature-panel { position: static; min-height: 0; }
+    .ciq-feature-head { grid-template-columns: 1fr; gap: 0.75rem; }
+    .ciq-pv-body, .ciq-pv-decision { flex-direction: column; display: flex; }
+    .ciq-pv-docpane { width: 100%; }
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker),
+    div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) { margin: 0.5rem 0; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ciq-title, .ciq-hero-img img, .ciq-chat-open-body { animation: none !important; transition: none !important; }
+    .ciq-hero:hover .ciq-title { transform: none; }
+}
 </style>
 """
 
 
-def inject_theme() -> None:
+def inject_theme(workspace: bool = False) -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
+
+
+def _bind_hero_pointer() -> None:
+    """Add a tiny pointer-follow drift to the hero title (CSS-variable driven)."""
+    script = """
+<script>
+(function () {
+  function bind() {
+    try {
+      var doc = window.parent && window.parent.document ? window.parent.document : document;
+      var hero = doc.querySelector('.ciq-hero');
+      var title = doc.querySelector('.ciq-title');
+      if (!hero || !title) return false;
+      if (hero.dataset.ciqPointerBound === '1') return true;
+      hero.dataset.ciqPointerBound = '1';
+      var raf = null;
+      hero.addEventListener('pointermove', function (e) {
+        if (raf) return;
+        raf = window.requestAnimationFrame(function () {
+          var r = hero.getBoundingClientRect();
+          var x = ((e.clientX - r.left) / Math.max(r.width, 1) - 0.5) * 2;
+          x = Math.max(-1, Math.min(1, x));
+          title.style.setProperty('--ciq-px', x.toFixed(3));
+          raf = null;
+        });
+      });
+      hero.addEventListener('pointerleave', function () {
+        title.style.setProperty('--ciq-px', '0');
+      });
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries += 1;
+    if (bind() || tries > 30) clearInterval(timer);
+  }, 100);
+})();
+</script>
+"""
+    st.iframe(script, height=1, width=1)
 
 
 def render_hero() -> None:
@@ -617,11 +1171,142 @@ def render_hero() -> None:
         '<section class="ciq-hero">'
         '<div class="ciq-hero-text">'
         '<h1 class="ciq-title">ContractIQ</h1>'
-        '<p class="ciq-sub">AI-contract intelligence and review system</p>'
-        '<a class="ciq-cta" href="#main-content" target="_self">Try now !</a>'
+        '<p class="ciq-sub">contract intelligence and review</p>'
+        '<p class="ciq-tagline"><strong>Every clause has a story.</strong> '
+        'Make sure you understand the risks.</p>'
+        '<a class="ciq-cta" href="#ciq-upload" target="_self">Upload &amp; Analyze Contract</a>'
         '</div>'
         f'{img_html}'
         '</section>'
     )
     st.markdown(html, unsafe_allow_html=True)
-    st.markdown('<div id="main-content"></div>', unsafe_allow_html=True)
+    _bind_hero_pointer()
+
+
+def _preview_understand() -> str:
+    return (
+        '<div class="ciq-feature-preview"><div class="ciq-pv-shell">'
+        '<div class="ciq-pv-topbar"><strong>Contract overview</strong><span>Extraction complete</span></div>'
+        '<div class="ciq-pv-body">'
+        '<div class="ciq-pv-docpane">'
+        '<div class="ciq-pv-doc-title">Mutual NDA · Page 1</div>'
+        '<span></span><span></span><span></span><span></span><span></span>'
+        '<span></span><span></span><span></span>'
+        '</div>'
+        '<div class="ciq-pv-fields">'
+        '<div class="ciq-pv-field"><div><small>Agreement</small>Non-Disclosure Agreement</div><span class="ciq-pv-tag">Identified</span></div>'
+        '<div class="ciq-pv-field"><div><small>Parties</small>Disclosing &amp; Receiving Party</div><span class="ciq-pv-tag">2 found</span></div>'
+        '<div class="ciq-pv-field"><div><small>Key provisions</small>Confidentiality, term, liability</div><span class="ciq-pv-tag">Organised</span></div>'
+        '<div class="ciq-pv-field"><div><small>Structure</small>14 clauses mapped across pages</div><span class="ciq-pv-tag">Indexed</span></div>'
+        '</div></div></div></div>'
+    )
+
+
+def _preview_assess() -> str:
+    return (
+        '<div class="ciq-feature-preview"><div class="ciq-pv-shell">'
+        '<div class="ciq-pv-topbar"><strong>Specialist review</strong><span>4 perspectives</span></div>'
+        '<div class="ciq-pv-body"><div class="ciq-pv-list">'
+        '<div class="ciq-pv-row"><div>Liability<small>Scope, caps, indemnities</small></div>'
+        '<span class="ciq-pv-pill pv-med">Medium</span><span class="ciq-pv-status">Validated</span></div>'
+        '<div class="ciq-pv-row"><div>Financial terms<small>Fees, payment, renewal</small></div>'
+        '<span class="ciq-pv-pill pv-low">Low</span><span class="ciq-pv-status">Validated</span></div>'
+        '<div class="ciq-pv-row"><div>Termination &amp; IP<small>Exit rights, ownership</small></div>'
+        '<span class="ciq-pv-pill pv-high">High</span><span class="ciq-pv-status">Validated</span></div>'
+        '<div class="ciq-pv-row"><div>Compliance<small>Obligations, restrictions</small></div>'
+        '<span class="ciq-pv-pill pv-ok">Complete</span><span class="ciq-pv-status">Validated</span></div>'
+        '</div></div></div></div>'
+    )
+
+
+def _preview_decide() -> str:
+    return (
+        '<div class="ciq-feature-preview"><div class="ciq-pv-shell">'
+        '<div class="ciq-pv-topbar"><strong>Risk summary</strong><span>Cited findings</span></div>'
+        '<div class="ciq-pv-body"><div class="ciq-pv-decision">'
+        '<div class="ciq-pv-score"><small>Overall risk</small><strong>Medium</strong>'
+        '<small>Score 9 · 3 findings</small><span class="ciq-pv-pill pv-med">Review priorities</span></div>'
+        '<div class="ciq-pv-findings">'
+        '<div class="ciq-pv-finding"><strong>Limitation of liability</strong>'
+        '<p>Liability cap applies to direct losses only.</p><span class="ciq-pv-cite">Page 4 · View source</span></div>'
+        '<div class="ciq-pv-finding"><strong>Confidentiality term</strong>'
+        '<p>Obligations continue beyond termination.</p><span class="ciq-pv-cite">Page 6 · View source</span></div>'
+        '</div></div></div></div></div>'
+    )
+
+
+_FEATURE_PANELS = (
+    (
+        "ciq-panel-understand",
+        "01 — UNDERSTAND",
+        "The whole agreement, clearly in view.",
+        "Upload a contract and ContractIQ extracts essential details, organises its provisions, "
+        "and highlights the terms that shape obligations, rights, and commercial exposure.",
+        _preview_understand,
+    ),
+    (
+        "ciq-panel-assess",
+        "02 — ASSESS",
+        "Look past the summary. Examine what carries risk.",
+        "Specialist reviewers examine liability, financial terms, termination, intellectual property, "
+        "and compliance from separate perspectives, then bring validated findings together with evidence you can check.",
+        _preview_assess,
+    ),
+    (
+        "ciq-panel-decide",
+        "03 — DECIDE",
+        "Turn complex findings into clearer decisions.",
+        "See consolidated risk scores, prioritised findings, and the exact page behind each result, "
+        "so you can decide which provisions deserve closer attention before you act.",
+        _preview_decide,
+    ),
+)
+
+
+def render_landing_features() -> None:
+    panels = []
+    for index, (panel_cls, kicker, title, desc, preview_fn) in enumerate(_FEATURE_PANELS):
+        panels.append(
+            f'<section class="ciq-feature-panel {panel_cls}" style="--stack-index: {index};">'
+            '<div class="ciq-feature-head">'
+            f'<div><p class="ciq-feature-kicker">{kicker}</p>'
+            f'<h2 class="ciq-feature-title">{title}</h2></div>'
+            f'<p class="ciq-feature-desc">{desc}</p>'
+            '</div>'
+            f'{preview_fn()}'
+            '</section>'
+        )
+    st.markdown(f'<div class="ciq-feature-stack">{"".join(panels)}</div>', unsafe_allow_html=True)
+
+
+def render_upload_section_intro() -> None:
+    st.markdown(
+        '<section id="ciq-upload" class="ciq-upload-section">'
+        '<p class="ciq-feature-kicker">Start a review</p>'
+        '<h2>Upload &amp; Analyze Contract</h2>'
+        '<p>Choose a PDF contract to extract its key terms, run specialist reviews, '
+        'and explore cited findings in one workspace.</p>'
+        '</section>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_bottom_cta() -> None:
+    st.markdown(
+        '<div class="ciq-bottom-cta">'
+        '<a class="ciq-cta" href="#ciq-upload" target="_self">Try now on your contracts</a>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_workspace_header() -> None:
+    st.markdown(
+        '<span class="ciq-workspace-marker"></span>'
+        '<div class="ciq-workspace-head">'
+        '<div><span class="ciq-workspace-title">ContractIQ</span>'
+        '<span class="ciq-workspace-sub">contract intelligence and review</span></div>'
+        '<span class="ciq-workspace-badge">Document workspace</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
