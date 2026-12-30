@@ -10,7 +10,6 @@ from app.theme import (
     render_hero,
     render_landing_features,
     render_upload_section_intro,
-    render_bottom_cta,
     render_workspace_header,
 )
 from app.pdf_extractor import extract_pages
@@ -266,7 +265,6 @@ else:
         accept_multiple_files=False,
         key="contract_pdf",
     )
-    render_bottom_cta()
     if uploaded_file is not None:
         st.rerun()
 

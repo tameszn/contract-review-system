@@ -555,14 +555,14 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:hover {
     letter-spacing: -0.06em;
     line-height: 0.95;
     margin: 0;
+    padding: 0 0.08em 0.04em 0;
     color: var(--ink);
-    transform: translateX(calc(var(--ciq-px, 0) * 18px));
-    transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform;
-}
-.ciq-hero:hover .ciq-title {
-    color: var(--lavender-grey);
-    text-shadow: 0 10px 32px rgba(135, 130, 147, 0.28);
+    background-color: var(--ink);
+    background-image: radial-gradient(ellipse 1.5em 160% at var(--ciq-mx, 50%) 50%,
+        rgba(184, 165, 214, var(--ciq-glow, 0)), rgba(184, 165, 214, 0) 100%);
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .stApp .ciq-sub {
@@ -585,29 +585,75 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:hover {
 }
 .stApp .ciq-tagline strong { font-weight: 800; }
 
-a.ciq-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 0.84rem;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    padding: 0.95rem 1.45rem;
-    border-radius: 4px;
-    background: var(--ink);
-    color: var(--paper) !important;
+/* No hover link icon beside landing headings */
+.ciq-hero [data-testid="stHeaderActionElements"],
+.ciq-feature-stack [data-testid="stHeaderActionElements"] { display: none !important; }
+
+/* ---------- Floating scroll items (no bar, no backdrop) ---------- */
+.ciq-float {
+    position: fixed;
+    top: 0.75rem;
+    z-index: 999991;
+    max-width: 44vw;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: clamp(0.8rem, 1.05vw, 0.95rem);
+    line-height: 1.3;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -0.8rem);
+    transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s 0.4s;
+}
+.ciq-float.is-visible {
+    opacity: 0.7;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.ciq-float-tagline {
+    font-size: clamp(0.9rem, 1.45vw, 1.25rem);
+    left: 25%;
+    padding: 0.55rem 0;
+    font-weight: 600;
+    color: #3A3836;
+    text-shadow: 0 0 6px var(--paper), 0 0 10px var(--paper), 0 0 14px var(--paper);
+}
+.stApp a.ciq-float-link {
+    left: 75%;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: #233831;
+    color: #FBF9F5 !important;
+    font-weight: 600;
     text-decoration: none !important;
-    border: 1px solid var(--ink);
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-a.ciq-cta::after { content: "↗"; font-size: 0.95rem; line-height: 1; }
-a.ciq-cta:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    transform: translateY(-2px);
+.ciq-signin { position: fixed; top: 0.75rem; right: 1.25rem; z-index: 999992; }
+.ciq-signin summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: #000;
+    color: #FFF;
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0.7;
 }
+.ciq-signin summary::-webkit-details-marker { display: none; }
+.ciq-signin summary:hover, .ciq-signin summary:focus-visible { opacity: 0.85; }
+.ciq-signin span {
+    position: absolute;
+    right: 0;
+    margin-top: 0.4rem;
+    white-space: nowrap;
+    padding: 0.45rem 0.75rem;
+    border-radius: 6px;
+    background: #FBF9F5;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+}
+.stApp a.ciq-float-link:hover { background: #2E493F; }
+.stApp a.ciq-float-link:focus-visible { outline: 2px solid #233831; outline-offset: 3px; }
 
 .ciq-hero-img { height: 100%; display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
 .ciq-hero-img img {
@@ -643,11 +689,17 @@ a.ciq-cta:hover {
     flex-direction: column;
     gap: 2rem;
 }
+/* Short hold once all three cards are stacked */
+.ciq-feature-stack::after { content: ""; height: 14vh; }
 .ciq-feature-panel {
+    flex: none;
+    height: 540px;
+    box-sizing: border-box;
+    /* Equalises the sticky boundary so the finished stack scrolls away as one */
+    margin-bottom: calc((2 - var(--stack-index, 0)) * 1.25rem);
     position: sticky;
     top: calc(5.1rem + (var(--stack-index, 0) * 1.25rem));
     z-index: calc(10 + (var(--stack-index, 0) * 10));
-    min-height: min(72vh, 680px);
     display: flex;
     flex-direction: column;
     gap: clamp(1.2rem, 2vw, 1.8rem);
@@ -659,9 +711,9 @@ a.ciq-cta:hover {
     box-shadow: 0 28px 60px -38px rgba(28, 27, 24, 0.55);
     overflow: hidden;
 }
-.ciq-panel-understand { --panel-bg: #78705F; --panel-ink: #F7F5F0; --panel-line: rgba(247,245,240,0.18); }
-.ciq-panel-assess { --panel-bg: #CEC4B4; --panel-ink: #1C1B18; --panel-line: rgba(28,27,24,0.18); }
-.ciq-panel-decide { --panel-bg: #DCE2D3; --panel-ink: #1C1B18; --panel-line: rgba(28,27,24,0.18); }
+.ciq-panel-understand { --panel-bg: #964A55; --panel-ink: #FBF9F5; --panel-line: rgba(251,249,245,0.22); }
+.ciq-panel-assess { --panel-bg: #DDD6E8; --panel-ink: #2A2733; --panel-line: rgba(42,39,51,0.16); }
+.ciq-panel-decide { --panel-bg: #D6E2D8; --panel-ink: #233029; --panel-line: rgba(35,48,41,0.16); }
 
 .ciq-feature-head {
     display: grid;
@@ -701,7 +753,7 @@ a.ciq-cta:hover {
 .ciq-feature-preview {
     margin-top: auto;
     flex: 1;
-    min-height: 250px;
+    min-height: 0;
     display: flex;
     overflow: hidden;
     border-radius: 5px;
@@ -893,9 +945,6 @@ a.ciq-cta:hover {
 }
 .stApp .ciq-upload-section p { color: var(--muted); line-height: 1.55; margin: 0; max-width: 40rem; }
 .stApp .ciq-upload-section .ciq-feature-kicker { color: var(--accent); opacity: 1; }
-
-.ciq-bottom-cta { text-align: center; margin: 1.25rem auto 2rem; }
-.ciq-bottom-cta a.ciq-cta { padding: 1.05rem 1.7rem; }
 
 [data-testid="stFileUploader"] section {
     background: #FCFBF8;
@@ -1098,16 +1147,22 @@ div[data-testid="stElementContainer"]:has(iframe[data-testid="stIFrame"]) { disp
     .ciq-hero { grid-template-columns: 1fr; min-height: auto; padding: 2.5rem 0; }
     .ciq-hero-text { padding: 0 1.5rem; }
     .ciq-hero-img { margin-top: 1.75rem; }
-    .ciq-feature-panel { position: static; min-height: 0; }
+    .ciq-feature-panel { position: static; height: auto; margin-bottom: 0; }
+    .ciq-feature-preview { flex: none; min-height: 250px; }
+    .ciq-feature-stack::after { display: none; }
     .ciq-feature-head { grid-template-columns: 1fr; gap: 0.75rem; }
     .ciq-pv-body, .ciq-pv-decision { flex-direction: column; display: flex; }
     .ciq-pv-docpane { width: 100%; }
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker),
     div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) { margin: 0.5rem 0; max-width: 100%; }
 }
+/* Shorter laptop screens: keep the stack, fit the card under the top items */
+@media (min-width: 901px) and (max-height: 700px) {
+    .ciq-feature-panel { height: calc(100vh - 8.5rem); min-height: 470px; padding-block: 1.25rem; gap: 1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
+    .ciq-float { transition: none !important; }
     .ciq-title, .ciq-hero-img img, .ciq-chat-open-body { animation: none !important; transition: none !important; }
-    .ciq-hero:hover .ciq-title { transform: none; }
 }
 </style>
 """
@@ -1117,43 +1172,38 @@ def inject_theme(workspace: bool = False) -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
 
 
-def _bind_hero_pointer() -> None:
-    """Add a tiny pointer-follow drift to the hero title (CSS-variable driven)."""
+def _bind_landing_interactions() -> None:
+    """Title spotlight and scroll-revealed top items (the title itself never moves)."""
     script = """
 <script>
 (function () {
-  function bind() {
-    try {
-      var doc = window.parent && window.parent.document ? window.parent.document : document;
-      var hero = doc.querySelector('.ciq-hero');
-      var title = doc.querySelector('.ciq-title');
-      if (!hero || !title) return false;
-      if (hero.dataset.ciqPointerBound === '1') return true;
-      hero.dataset.ciqPointerBound = '1';
-      var raf = null;
-      hero.addEventListener('pointermove', function (e) {
-        if (raf) return;
-        raf = window.requestAnimationFrame(function () {
-          var r = hero.getBoundingClientRect();
-          var x = ((e.clientX - r.left) / Math.max(r.width, 1) - 0.5) * 2;
-          x = Math.max(-1, Math.min(1, x));
-          title.style.setProperty('--ciq-px', x.toFixed(3));
-          raf = null;
-        });
-      });
-      hero.addEventListener('pointerleave', function () {
-        title.style.setProperty('--ciq-px', '0');
-      });
-      return true;
-    } catch (err) {
-      return false;
+  var win = window.parent, doc = win.document;
+  if (win.__ciqCleanup) { try { win.__ciqCleanup(); } catch (e) {} }
+
+  function spotlight(e) {
+    var title = doc.querySelector('.ciq-title');
+    if (!title) return;
+    var inHero = e.target.closest && e.target.closest('.ciq-hero');
+    if (inHero) {
+      title.style.setProperty('--ciq-mx', (e.clientX - title.getBoundingClientRect().left) + 'px');
     }
+    title.style.setProperty('--ciq-glow', inHero ? '0.9' : '0');
   }
-  var tries = 0;
-  var timer = setInterval(function () {
-    tries += 1;
-    if (bind() || tries > 30) clearInterval(timer);
-  }, 100);
+  function reveal() {
+    var hero = doc.querySelector('.ciq-hero');
+    if (!hero) return;
+    var show = hero.getBoundingClientRect().bottom < hero.offsetHeight * 0.7;
+    doc.querySelectorAll('.ciq-float').forEach(function (el) {
+      el.classList.toggle('is-visible', show);
+    });
+  }
+  doc.addEventListener('pointermove', spotlight, { passive: true });
+  doc.addEventListener('scroll', reveal, { capture: true, passive: true });
+  win.__ciqCleanup = function () {
+    doc.removeEventListener('pointermove', spotlight);
+    doc.removeEventListener('scroll', reveal, { capture: true });
+  };
+  setTimeout(reveal, 300);
 })();
 </script>
 """
@@ -1168,19 +1218,21 @@ def render_hero() -> None:
 
     # No indentation / blank lines: markdown would treat them as a code block.
     html = (
+        '<details class="ciq-signin"><summary>Sign in</summary><span>Sign-in is coming soon</span></details>'
+        '<span class="ciq-float ciq-float-tagline">Built for confident decisions</span>'
+        '<a class="ciq-float ciq-float-link" href="#ciq-upload" target="_self">Try on your contracts ↓</a>'
         '<section class="ciq-hero">'
         '<div class="ciq-hero-text">'
         '<h1 class="ciq-title">ContractIQ</h1>'
         '<p class="ciq-sub">contract intelligence and review</p>'
         '<p class="ciq-tagline"><strong>Every clause has a story.</strong> '
         'Make sure you understand the risks.</p>'
-        '<a class="ciq-cta" href="#ciq-upload" target="_self">Upload &amp; Analyze Contract</a>'
         '</div>'
         f'{img_html}'
         '</section>'
     )
     st.markdown(html, unsafe_allow_html=True)
-    _bind_hero_pointer()
+    _bind_landing_interactions()
 
 
 def _preview_understand() -> str:
@@ -1279,25 +1331,90 @@ def render_landing_features() -> None:
     st.markdown(f'<div class="ciq-feature-stack">{"".join(panels)}</div>', unsafe_allow_html=True)
 
 
+def _document_stack_uri() -> str:
+    """Three fanned document sheets, drawn as an inline SVG."""
+    def bars(rows):
+        return "".join(
+            f"<rect x='{x}' y='{y}' width='{w}' height='5' rx='2.5' fill='#DCD8D0'/>" for x, y, w in rows
+        )
+
+    def sheet(x, y, w, h, angle, rows):
+        cx, cy = x + w / 2, y + h / 2
+        return (
+            f"<g transform='rotate({angle} {cx} {cy})' filter='url(#s)'>"
+            f"<rect x='{x}' y='{y}' width='{w}' height='{h}' rx='6' fill='#FDFCFA' stroke='#E7E3DB'/></g>"
+            f"<g transform='rotate({angle} {cx} {cy})'>{bars(rows)}</g>"
+        )
+
+    def side(x, angle):
+        rows = [(x + 10, 50, 26), (x + 10, 59, 16)]
+        rows += [(x + 12, 83 + 12 * n, 96) for n in range(5)]
+        rows.append((x + 12, 170, 48))
+        return sheet(x, 36, 130, 164, angle, rows)
+
+    front = [(137, 38, 32), (137, 48, 19)]
+    front += [(137, 78 + 14 * n, 126) for n in range(4)]
+    front += [(137, 134, 92), (137, 190, 58)]
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240'>"
+        "<filter id='s' x='-30%' y='-30%' width='160%' height='160%'>"
+        "<feDropShadow dx='0' dy='6' stdDeviation='10' flood-color='#1C1B18' flood-opacity='0.08'/></filter>"
+        f"{side(64, -6)}{side(206, 6)}{sheet(123, 16, 154, 202, 0, front)}</svg>"
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+_UPLOAD_CSS = """
+<style>
+[data-testid="stToolbar"] { display: none; }
+#ciq-upload { scroll-margin-top: 4.5rem; height: 1px; border-top: 1px dashed var(--line); margin-top: 1.5rem; }
+.stApp [data-testid="stFileUploader"] {
+    max-width: 640px;
+    margin: 0 auto max(2rem, calc((100vh - 500px) / 2));
+}
+.stApp [data-testid="stFileUploader"] [data-testid="stWidgetLabel"] { display: none; }
+.stApp [data-testid="stFileUploaderDropzone"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1rem;
+    background: transparent;
+    border: 1px dashed transparent;
+    border-radius: 14px;
+    cursor: pointer;
+}
+.stApp [data-testid="stFileUploaderDropzone"]:hover { border-color: rgba(28, 27, 24, 0.28); }
+.stApp [data-testid="stFileUploaderDropzone"]::before {
+    content: "";
+    width: min(100%, 420px);
+    aspect-ratio: 5 / 3;
+    background: url("__STACK__") center / contain no-repeat;
+}
+.stApp [data-testid="stFileUploaderDropzoneInstructions"] {
+    order: 1;
+    display: block;
+    margin: 0;
+    text-align: center;
+}
+.stApp [data-testid="stFileUploaderDropzoneInstructions"] > * { display: none; }
+.stApp [data-testid="stFileUploaderDropzoneInstructions"]::after {
+    content: "Drag and drop your contract";
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+.stApp [data-testid="stFileUploaderDropzone"] > span { order: 2; margin: 0; }
+.stApp [data-testid="stFileUploaderDropzone"] button span:has(> [data-testid="stIconMaterial"]) { display: none; }
+.stApp [data-testid="stFileUploaderDropzone"] button p { font-size: 0; }
+.stApp [data-testid="stFileUploaderDropzone"] button p::after { content: "or browse files"; font-size: 0.9rem; }
+</style>
+"""
+
+
 def render_upload_section_intro() -> None:
-    st.markdown(
-        '<section id="ciq-upload" class="ciq-upload-section">'
-        '<p class="ciq-feature-kicker">Start a review</p>'
-        '<h2>Upload &amp; Analyze Contract</h2>'
-        '<p>Choose a PDF contract to extract its key terms, run specialist reviews, '
-        'and explore cited findings in one workspace.</p>'
-        '</section>',
-        unsafe_allow_html=True,
-    )
-
-
-def render_bottom_cta() -> None:
-    st.markdown(
-        '<div class="ciq-bottom-cta">'
-        '<a class="ciq-cta" href="#ciq-upload" target="_self">Try now on your contracts</a>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(_UPLOAD_CSS.replace("__STACK__", _document_stack_uri()), unsafe_allow_html=True)
+    st.markdown('<div id="ciq-upload"></div>', unsafe_allow_html=True)
 
 
 def render_workspace_header() -> None:
