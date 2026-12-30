@@ -1147,15 +1147,60 @@ div[data-testid="stElementContainer"]:has(iframe[data-testid="stIFrame"]) { disp
     .ciq-hero { grid-template-columns: 1fr; min-height: auto; padding: 2.5rem 0; }
     .ciq-hero-text { padding: 0 1.5rem; }
     .ciq-hero-img { margin-top: 1.75rem; }
-    .ciq-feature-panel { position: static; height: auto; margin-bottom: 0; }
-    .ciq-feature-preview { flex: none; min-height: 250px; }
-    .ciq-feature-stack::after { display: none; }
-    .ciq-feature-head { grid-template-columns: 1fr; gap: 0.75rem; }
+        .ciq-feature-head { grid-template-columns: 1fr; gap: 0.75rem; }
     .ciq-pv-body, .ciq-pv-decision { flex-direction: column; display: flex; }
     .ciq-pv-docpane { width: 100%; }
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.ciq-chat-marker),
     div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.ciq-chat-marker) { margin: 0.5rem 0; max-width: 100%; }
 }
+.ciq-short { display: none; }
+
+/* ---------- Tablet and phone: stacked cards ---------- */
+@media (max-width: 900px) {
+    .ciq-feature-panel {
+        height: min(600px, calc(100vh - 10rem));
+        height: min(600px, calc(100svh - 10rem));
+        top: calc(6.4rem + env(safe-area-inset-top, 0px) + (var(--stack-index, 0) * 0.75rem));
+        margin-bottom: calc((2 - var(--stack-index, 0)) * 0.75rem);
+        padding: 1.15rem;
+        gap: 0.9rem;
+    }
+    .ciq-feature-preview { min-height: 0; }
+}
+@media (max-width: 640px) {
+    .ciq-hero { padding: 4.5rem 0 1.5rem; }
+    .ciq-hero-text { padding: 0 0.25rem; }
+    .stApp .ciq-title { font-size: clamp(2.8rem, 14vw, 4rem); }
+    .stApp .ciq-feature-title { font-size: 1.5rem; }
+    .stApp .ciq-feature-desc { font-size: 0.88rem; line-height: 1.45; }
+    /* Simpler previews so each card fits */
+    .ciq-pv-docpane, .ciq-pv-score, .ciq-pv-status, .ciq-pv-topbar span { display: none; }
+    .ciq-pv-body { padding: 0.6rem; }
+    .ciq-pv-field { padding: 0.3rem 0.5rem; }
+
+    .ciq-signin, .ciq-float-link { top: calc(0.6rem + env(safe-area-inset-top, 0px)) !important; }
+    .ciq-signin { right: 0.75rem; }
+    .ciq-signin summary, .stApp a.ciq-float-link { min-height: 44px; box-sizing: border-box; display: flex; align-items: center; }
+    .stApp a.ciq-float-link { left: auto; right: 6.5rem; max-width: none; transform: translateY(-0.8rem); }
+    .stApp a.ciq-float-link.is-visible { transform: none; }
+    .ciq-float-tagline {
+        top: calc(3.7rem + env(safe-area-inset-top, 0px));
+        left: 50%;
+        max-width: none;
+        white-space: nowrap;
+        padding: 0;
+        font-size: 1rem;
+    }
+    .ciq-long { display: none; }
+    .ciq-short { display: inline; }
+}
+/* Very short screens (phone held sideways): normal scrolling */
+@media (max-width: 900px) and (max-height: 599px) {
+    .ciq-feature-panel { position: static; height: auto; margin-bottom: 0; }
+    .ciq-feature-preview { flex: none; }
+    .ciq-feature-stack::after { display: none; }
+}
+
 /* Shorter laptop screens: keep the stack, fit the card under the top items */
 @media (min-width: 901px) and (max-height: 700px) {
     .ciq-feature-panel { height: calc(100vh - 8.5rem); min-height: 470px; padding-block: 1.25rem; gap: 1rem; }
@@ -1182,7 +1227,7 @@ def _bind_landing_interactions() -> None:
 
   function spotlight(e) {
     var title = doc.querySelector('.ciq-title');
-    if (!title) return;
+    if (!title || e.pointerType === 'touch') return;
     var inHero = e.target.closest && e.target.closest('.ciq-hero');
     if (inHero) {
       title.style.setProperty('--ciq-mx', (e.clientX - title.getBoundingClientRect().left) + 'px');
@@ -1220,7 +1265,7 @@ def render_hero() -> None:
     html = (
         '<details class="ciq-signin"><summary>Sign in</summary><span>Sign-in is coming soon</span></details>'
         '<span class="ciq-float ciq-float-tagline">Built for confident decisions</span>'
-        '<a class="ciq-float ciq-float-link" href="#ciq-upload" target="_self">Try on your contracts ↓</a>'
+        '<a class="ciq-float ciq-float-link" href="#ciq-upload" target="_self"><span class="ciq-long">Try on your contracts ↓</span><span class="ciq-short">Try it ↓</span></a>'
         '<section class="ciq-hero">'
         '<div class="ciq-hero-text">'
         '<h1 class="ciq-title">ContractIQ</h1>'
@@ -1408,6 +1453,12 @@ _UPLOAD_CSS = """
 .stApp [data-testid="stFileUploaderDropzone"] button span:has(> [data-testid="stIconMaterial"]) { display: none; }
 .stApp [data-testid="stFileUploaderDropzone"] button p { font-size: 0; }
 .stApp [data-testid="stFileUploaderDropzone"] button p::after { content: "or browse files"; font-size: 0.9rem; }
+@media (max-width: 640px) {
+    .stApp [data-testid="stFileUploaderDropzone"]::before { width: min(100%, 320px); }
+    .stApp [data-testid="stFileUploaderDropzoneInstructions"]::after { content: "Tap to upload your contract"; font-size: 1.05rem; }
+    .stApp [data-testid="stFileUploaderDropzone"] button { min-height: 48px; padding: 0 1.75rem; }
+    .stApp [data-testid="stFileUploaderDropzone"] button p::after { content: "Choose file"; }
+}
 </style>
 """
 
