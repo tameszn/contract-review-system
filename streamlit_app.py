@@ -1,4 +1,5 @@
 
+import inspect
 import tempfile
 from pathlib import Path
 
@@ -277,9 +278,13 @@ else:
     else:
         st.divider()
         result = st.session_state.risk_assessment_result
-        render_assessment(
-            assessment=result["assessment"],
-            execution_metadata=result.get("execution_metadata"),
-            pages=st.session_state.extracted_pages,
-            chat_renderer=_render_chat_tab,
-        )
+        accepted_params = inspect.signature(render_assessment).parameters
+        render_kwargs = {
+            "assessment": result["assessment"],
+            "execution_metadata": result.get("execution_metadata"),
+        }
+        if "pages" in accepted_params:
+            render_kwargs["pages"] = st.session_state.extracted_pages
+        if "chat_renderer" in accepted_params:
+            render_kwargs["chat_renderer"] = _render_chat_tab
+        render_assessment(**render_kwargs)

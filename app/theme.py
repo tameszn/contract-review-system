@@ -55,10 +55,10 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
     transform: translateX(-50%);
     min-height: 88vh;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     align-items: center;
 }
-.ciq-hero-text { padding: 0 2rem 0 max(5vw, 2rem); }
+.ciq-hero-text { padding: 0 1rem 0 max(5vw, 2rem); }
 
 .ciq-title {
     font-family: 'JetBrains Mono', monospace;
@@ -72,7 +72,8 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
 .ciq-sub {
     font-family: 'JetBrains Mono', monospace;
     font-weight: 500;
-    font-size: clamp(0.95rem, 1.4vw, 1.2rem);
+    font-size: clamp(0.8rem, 1.15vw, 1.05rem);
+    white-space: nowrap;
     color: var(--muted);
     margin: 1.1rem 0 2.2rem;
 }
@@ -90,27 +91,35 @@ a.ciq-cta {
 }
 a.ciq-cta:hover { background: var(--accent); transform: translateY(-2px); }
 
-.ciq-hero-img { height: 100%; display: flex; align-items: center; justify-content: flex-end; }
+.ciq-hero-img { height: 100%; display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
 .ciq-hero-img img {
     width: 100%;
     height: auto;
     display: block;
-    /* white card dissolves into the paper colour */
+    filter: contrast(1.03) saturate(1.04);
+    /* warm paper background dissolves cleanly into the app canvas */
     mix-blend-mode: multiply;
-    /* soft fade on the left and bottom edges */
+    /* soft feather on every border plus an airy bottom-left fade */
     -webkit-mask-image:
-        linear-gradient(to right, transparent 0%, #000 22%),
-        linear-gradient(to bottom, #000 70%, transparent 100%);
+        linear-gradient(to right, transparent 0%, #000 3.5%),
+        linear-gradient(to left, transparent 0%, #000 3.2%),
+        linear-gradient(to bottom, transparent 0%, #000 2.2%),
+        linear-gradient(to top, transparent 0%, #000 2%),
+        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
     -webkit-mask-composite: source-in;
             mask-image:
-        linear-gradient(to right, transparent 0%, #000 22%),
-        linear-gradient(to bottom, #000 70%, transparent 100%);
+        linear-gradient(to right, transparent 0%, #000 3.5%),
+        linear-gradient(to left, transparent 0%, #000 3.2%),
+        linear-gradient(to bottom, transparent 0%, #000 2.2%),
+        linear-gradient(to top, transparent 0%, #000 2%),
+        radial-gradient(ellipse 30% 20% at 0% 100%, transparent 0%, rgba(0, 0, 0, 0.5) 55%, #000 100%);
             mask-composite: intersect;
 }
 
 @media (max-width: 900px) {
     .ciq-hero { grid-template-columns: 1fr; min-height: auto; padding: 3rem 0; }
     .ciq-hero-text { padding: 0 1.5rem; }
+    .ciq-sub { white-space: normal; }
     .ciq-hero-img { margin-top: 2rem; }
 }
 
